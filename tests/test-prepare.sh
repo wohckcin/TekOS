@@ -28,7 +28,7 @@ cat > "$TP/a.patch" <<'P'
 P
 
 N=$T/netui; mkdir -p "$N/openwrt/files" "$N/openwrt/agent"
-echo 'include stub' > "$N/openwrt/Makefile"; echo f > "$N/openwrt/files/f"; echo a > "$N/openwrt/agent/a"
+printf '%s\n' 'include stub' '$(eval $(call BuildPackage,netui))' > "$N/openwrt/Makefile"; echo f > "$N/openwrt/files/f"; echo a > "$N/openwrt/agent/a"
 git -C "$N" init -q; git -C "$N" add -A
 git -C "$N" -c user.name=t -c user.email=t@t commit -qm init; git -C "$N" tag v9.9.9
 
@@ -48,10 +48,11 @@ assert_contains "$err" "FEED_LUCI_SHA" "missing pin named"
 assert_contains "$FC" "src-link netui " "netui feed"
 assert_contains "$FC" "src-git airoha file:///airoha.git^abc123" "airoha feed pinned"
 assert_contains "$FC" "#src-git targets" "comments kept"
-[ -f "$W/netui-feed/netui/Makefile" ] || fail "netui wrapper missing"
+[ -f "$W/netui-feed/netui/Makefile" ] || fail "netui feed Makefile missing"
 [ -f "$W/netui-feed/netui/files/f" ] || fail "netui files not linked"
 [ -f "$W/netui-feed/netui/agent/a" ] || fail "netui agent not linked"
-grep -q 'NETUI_SRC' "$W/netui-feed/netui/Makefile" || fail "wrapper must use NETUI_SRC"
+# include/scan.mk only indexes Makefiles whose own text calls BuildPackage (no include following).
+grep -aqE 'call (Build/DefaultTargets|BuildPackage|BuildContainer|BuildCompose|KernelPackage)' "$W/netui-feed/netui/Makefile" || fail "feed Makefile invisible to scan.mk"
 LOG=$(cat "$FEEDS_LOG")
 assert_contains "$LOG" "update -a" "feeds update"
 assert_contains "$LOG" "install -a -p packages" "install packages feed"

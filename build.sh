@@ -56,12 +56,12 @@ feeds() {
   fi
   git -C "$NETUI_SRC" checkout -q -f "$NETUI_TAG"
   (cd "$NETUI_SRC" && eval "${NETUI_BUILD_CMD:-npm ci && npm run build}")
-  # Upstream Makefile uses ./files and ./agent relative to the package dir.
+  # netui's own Makefile as-is: scan.mk only indexes a Makefile whose text calls
+  # BuildPackage (a wrapper that includes it is skipped). It finds ../dist via
+  # readlink and takes NETUI_VERSION from the environment.
   rm -rf "$work/netui-feed"
-  mkdir -p "$work/netui-feed/netui"
-  cp "$REPO/feeds/netui/netui/Makefile" "$work/netui-feed/netui/"
-  ln -s "$NETUI_SRC/openwrt/files" "$work/netui-feed/netui/files"
-  ln -s "$NETUI_SRC/openwrt/agent" "$work/netui-feed/netui/agent"
+  mkdir -p "$work/netui-feed"
+  ln -s "$NETUI_SRC/openwrt" "$work/netui-feed/netui"
   { local line var sha
     while IFS= read -r line; do
       # shellcheck disable=SC2086 # word-split on purpose: kind name url
