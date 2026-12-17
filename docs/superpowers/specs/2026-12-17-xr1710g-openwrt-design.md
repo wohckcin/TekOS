@@ -1,6 +1,8 @@
 # XR1710G OpenWrt firmware with netui: design
 
-Date: 2026-12-17. Status: draft for approval.
+Date: 2026-12-17. Status: approved and implemented; updated 2026-12-17 with
+changes made during the build (repo layout, netui feed, CI, kernel patch set).
+No image has built yet.
 
 ## Intent
 
@@ -103,22 +105,28 @@ The owner picked 1.
 
 ### Repo layout (in this folder, `tekos`)
 
+As built (updated 2026-12-17; the first draft had a netui wrapper Makefile,
+`feeds.conf.extra`, and tree patches inside `overlay/`):
+
 ```
-upstream.lock            # OpenWrt git URL + commit SHA; naoki66 SHA the overlays came from; netui tag
-build.sh                 # clone/checkout, apply overlays, feeds, config, make
+upstream.lock            # OpenWrt URL + SHA, OpenWrt feed SHAs, naoki66 SHA, netui tag, fan-control app SHA
+build.sh                 # clone/checkout, copy overlay, git-apply tree-patches, feeds, config, make
 seed.config              # diffconfig: target, device, package set
-feeds.conf.extra         # src-link for the local netui feed
+mise.toml                # tool versions: node 24 (netui build, local and CI), shellcheck, zizmor, actionlint
 overlay/
   package/kernel/mt76/                    # naoki66's mt76, verbatim
-  package/.../airoha-an7581-mt7996-board/ # naoki66's board defaults (if needed)
-  target/linux/airoha/patches-6.18/       # only the XR1710G-relevant naoki66 patches upstream lacks
-  target/linux/airoha/image/an7581.mk.patch   # SUPPORTED_DEVICES change (as a patch, not a copy)
-feeds/netui/netui/Makefile                # wraps netui's openwrt/Makefile at the pinned tag
+  target/linux/airoha/patches-6.18/       # kernel patches for XR1710G hardware (docs/kernel-patches.md)
+tree-patches/            # git-applied at the tree root: SUPPORTED_DEVICES, NPU Kconfig, mt76 name, open upstream PRs
 files/                   # rootfs overlay: uci-defaults for first boot
+scripts/, tests/         # config/image checks, naoki66 sync, bump helpers; one test per task
 .github/workflows/build.yml
 .github/workflows/bump.yml  # weekly upstream-bump pull request
 README.md                # flashing, upgrading from naoki66, defaults, warnings
 ```
+
+netui is fed from its own `openwrt/` Makefile at the pinned tag (a symlinked
+feed, no wrapper), because OpenWrt's `scan.mk` only indexes a Makefile whose
+own text calls `BuildPackage`.
 
 ### Target and device
 
@@ -197,7 +205,8 @@ Root keeps OpenWrt's default (no password) until Set Up. LAN `192.168.1.1`.
   over the tree, apply `*.patch` overlays with `git apply`, add the netui feed,
   `./scripts/feeds update -a && install -a`, `cp seed.config .config`,
   `make defconfig`, then check the result (below) and `make`.
-- GitHub Actions workflow running the same script on push/tag; uploads
+- GitHub Actions workflow running the same script on push, pull request and
+  tag (Node 24 via mise; actions pinned by commit SHA; hardened per zizmor); uploads
   `sysupgrade.itb`, `chainload-uboot.itb`, `sha256sums`, the package
   manifest. Local builds use the same script (Linux x86_64; on this Mac, in a
   Linux container or VM).
@@ -265,7 +274,14 @@ Root keeps OpenWrt's default (no password) until Set Up. LAN `192.168.1.1`.
   hand-rebased 204, 630 and 9999-44, and open PRs #27037, #27056,
   #27305, #27405 as tree patches. Dropped: PON and PPE-offload series (NAT
   offload runs on the CPU), 265 (upstream has it), 920-17 and 990-02 (need
-  dropped patches). The list and reasons are in `docs/kernel-patches.md`.
+  dropped patches). Revised again the same day: upstream already supports the
+  board, so naoki66's patches are fixes, not enablement, and the owner dropped
+  those for hardware the XR1710G lacks (140–142 raw NAND, 205/206 PON
+  TX_DISABLE pin, 403 AN7583 eFuse). 140 and 403 also left Kconfig symbols
+  unset, which fails OpenWrt's kernel configure. 608, 744, 939 and 990-01 were
+  context-rebased after CI's GNU `patch` rejected 608. 35 patches are carried.
+  Patch checks use GNU-strict `patch -F0`; macOS BSD `patch` hid that drift.
+  The list and reasons are in `docs/kernel-patches.md`.
   Confirm the router boots with 10G ports, PCIe (Wi-Fi) and
   NPU up. Record the naoki66 commit the patches came from in
   `upstream.lock`.
@@ -282,9 +298,9 @@ Root keeps OpenWrt's default (no password) until Set Up. LAN `192.168.1.1`.
   `kmod-mt7996e` there is mt76 `2026.07.01~59676919`, five months older than
   naoki66's `2026-12-09 d51a5f8`. The defconfig check still guards the pinned
   commit.
-- **netui feed wrapper**: whether to vendor netui's `openwrt/Makefile` at the
-  pinned tag or fetch it; it builds the web UI (`dist/`) with Node, so CI
-  needs Node, or the wrapper uses the release's prebuilt files.
+- **netui feed** (decided): netui is cloned at the pinned tag, its web UI
+  (`dist/`) built with Node 24, and its own `openwrt/Makefile` fed through a
+  symlinked feed (see Repo layout).
 - **uhttpd redirect** mechanism (index redirect page vs uhttpd `home`).
 
 ## Risks
