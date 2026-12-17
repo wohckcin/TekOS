@@ -18,12 +18,12 @@ jobs:
     timeout-minutes: 360
     permissions:
       contents: read
-    env:
-      WORK: ${{ github.workspace }}/../work
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Outside the checkout; no '..' (upload-artifact rejects it).
+      - run: echo "WORK=$(dirname "$GITHUB_WORKSPACE")/work" >> "$GITHUB_ENV"
       - run: bash scripts/ci-setup.sh
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
@@ -33,7 +33,7 @@ jobs:
       - if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning]
         with:
-          path: ${{ github.workspace }}/../work/openwrt/dl
+          path: ${{ env.WORK }}/openwrt/dl
           # Not used on tag (release) builds, the only ones that publish; exact key, no restore-keys fallback.
           key: dl-${{ hashFiles('upstream.lock') }}
       - name: Unit tests
@@ -48,10 +48,10 @@ jobs:
         with:
           name: firmware
           path: |
-            ${{ github.workspace }}/../work/out/*sysupgrade.itb
-            ${{ github.workspace }}/../work/out/sha256sums
-            ${{ github.workspace }}/../work/out/*.manifest
-            ${{ github.workspace }}/../work/out/*.buildinfo
+            ${{ env.WORK }}/out/*sysupgrade.itb
+            ${{ env.WORK }}/out/sha256sums
+            ${{ env.WORK }}/out/*.manifest
+            ${{ env.WORK }}/out/*.buildinfo
   # Write token lives only here; no build code runs.
   release:
     name: Publish release
