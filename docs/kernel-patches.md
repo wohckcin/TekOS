@@ -112,6 +112,33 @@ we keep upstream's (newer) versions and do not override them. Carried patches wr
 
 The PRs are open and may change upstream; re-check them when bumping the pin.
 
+## Other open upstream PRs carried as tree patches
+
+Not kernel patches. Each is the unchanged output of `gh pr diff <n> -R openwrt/openwrt`, git-applied at the tree root
+by `build.sh prepare` in sorted order (`tree-patches/`, R1). State checked OPEN when added. Drop each file when its PR
+is merged upstream and the pin moves past it.
+
+| PR | Title | File | Why carried |
+|---|---|---|---|
+| #27037 | airoha: an7581: disable RTD2 on Gemtek boards | `tree-patches/pr27037-disable-rtd2-gemtek.patch` | Gemtek dtsi: disables the unused RTD2 hwmon channel |
+| #27056 | airoha: an7581: handle relocated Gemtek factory data | `tree-patches/pr27056-gemtek-factory-data-reloc.patch` | platform.sh finds the DSD/EEPROM after NAND bad-block relocation and rebuilds the factory volume |
+| #26929 | airoha: an7581: stop the fan init script from guessing the hwmon path | `tree-patches/pr26929-airoha-fan-hwmon-path.patch` | fan control init script uses the right hwmon path |
+| #27305 | hostapd: skip radar DFS requirement check on 6 GHz band | `tree-patches/pr27305-hostapd-6ghz-dfs-check.patch` | 6 GHz AP start (Makefile bump plus 968 package patch) |
+| #27405 | airoha: fix AN7581 NPU WLAN tx-bufid reserved-memory overlap | `tree-patches/pr27405-npu-wlan-txbufid-reserved-mem.patch` | fixes the reserved-memory overlap in an7581-npu-wlan.dtsi; pairs with carried 939 |
+
+`tree-patches/airoha-pcs-reg-size-pr27410.patch` (PR #27410 dtsi part) follows the same rule.
+
+#27056 on our layout: it does not conflict with `xr1710g-supported-devices.patch` (that one only edits
+`image/an7581.mk`; `build.sh prepare` applied everything cleanly). On sysupgrade for `gemtek,xr1710g-ubi`,
+`platform_check_image` runs `fit_check_image`, then `platform_do_upgrade` runs `gemtek_prepare_factory` before
+`fit_do_upgrade`. `gemtek_prepare_factory` returns at once when the UBI `factory` volume holds a valid image (magic 9079
+and plausible WAN/LAN MACs). Otherwise, if the `vendor` MTD partition (defined in the shared Gemtek dtsi, so present on
+our device) has exactly one DSD block and one EEPROM at the expected spacing and the serial starts with XR1710G, it
+builds a 64 KiB image (EEPROM, WAN MAC at 0x5000, LAN MAC at 0x6000, fan id at 0x7000, serial at 0x8000) and writes it to
+the `factory` static volume (in-place update, or ubirmvol/ubimkvol, shrinking rootfs_data by one LEB if no space is
+free), then verifies by byte compare, truncating the volume on mismatch. Every failure path logs and returns without
+aborting the upgrade. It reads `vendor` only; it never writes it.
+
 ## M1 hand-off checklist (owner, no flashing yet)
 
 1. CI (Task 8) builds the image for the XR1710G.
