@@ -110,7 +110,7 @@ Index: b/drivers/net/pcs/airoha/pcs-airoha-common.c
 +	if (ret)
 +		return ret;
 +
-+	port->interface = rx_interface;
++	priv->pon_interface = rx_interface;
 +	priv->pon_mode = mode;
 +	/* The optical frontend supplies both electrical settings before PMA bring-up. */
 +	ret = regmap_write(priv->pcs_pma[port->index],
@@ -158,7 +158,7 @@ Index: b/drivers/net/pcs/airoha/pcs-airoha-common.c
 +	if (mode > AIROHA_PCS_PON_MODE_EPON_10G_10G)
 +		return -EINVAL;
 +
-+	ret = priv->data->pon_retrain_rx(priv, port->index, port->interface);
++	ret = priv->data->pon_retrain_rx(priv, port->index, priv->pon_interface);
 +	if (ret && ret != -EIO)
 +		return ret;
 +	if (ret == -EIO)
@@ -335,7 +335,7 @@ Index: b/drivers/net/pcs/airoha/pcs-airoha.h
  
  	struct airoha_pcs_port *ports;
  
-@@ -1660,6 +1667,17 @@ struct airoha_pcs_priv {
+@@ -1660,6 +1667,18 @@ struct airoha_pcs_priv {
  	struct phy *phy;
  
  	bool manual_rx_calib;
@@ -350,10 +350,11 @@ Index: b/drivers/net/pcs/airoha/pcs-airoha.h
 +	u32 pon_eo_fom;
 +	u8 pon_eo_gain;
 +	u8 pon_eo_peaking;
++	phy_interface_t pon_interface;
  };
  
  struct airoha_pcs_port {
-@@ -1678,11 +1696,17 @@ struct airoha_pcs_match_data {
+@@ -1678,11 +1697,17 @@ struct airoha_pcs_match_data {
  	bool usxgmii_rx_gb_out_vld_tweak;
  	bool usxgmii_xfi_mode_sel;
  
@@ -371,7 +372,7 @@ Index: b/drivers/net/pcs/airoha/pcs-airoha.h
  };
  
  #define to_airoha_pcs_port(n) container_of(n, struct airoha_pcs_port, pcs)
-@@ -1692,6 +1716,16 @@ int an7581_pcs_alloc_regmap_fields(struc
+@@ -1692,6 +1717,16 @@ int an7581_pcs_alloc_regmap_fields(struc
  int an7581_pcs_pcie_alloc_regmap_fields(struct airoha_pcs_priv *priv);
  int an7581_pcs_bringup(struct airoha_pcs_priv *priv,
  		       int index, phy_interface_t interface);
@@ -388,7 +389,7 @@ Index: b/drivers/net/pcs/airoha/pcs-airoha.h
  int an7581_pcs_usb_bringup(struct airoha_pcs_priv *priv,
  			   int index, phy_interface_t interface);
  
-@@ -1714,6 +1748,46 @@ static inline int an7581_pcs_bringup(str
+@@ -1714,6 +1749,46 @@ static inline int an7581_pcs_bringup(str
  	return -EOPNOTSUPP;
  }
  
@@ -435,7 +436,7 @@ Index: b/drivers/net/pcs/airoha/pcs-airoha.h
  static inline int an7581_pcs_usb_bringup(struct airoha_pcs_priv *priv,
  					 int index, phy_interface_t interface)
  {
-@@ -1733,19 +1807,50 @@ static inline int an7581_pcs_rxlock_work
+@@ -1733,19 +1808,50 @@ static inline int an7581_pcs_rxlock_work
  #endif
  
  #ifdef CONFIG_PCS_AIROHA_AN7583

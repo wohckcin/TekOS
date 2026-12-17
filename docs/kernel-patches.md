@@ -26,7 +26,7 @@ Source: N = naoki66 verbatim; N-rb = naoki66, rebased onto the pin; PR = YYH2913
 | 200-watchdog-airoha-default-28s | 28 s hardware maximum watchdog default | N | n | |
 | 204-pinctrl-airoha-mux-requested-AN7581-pins-as-GPIO | force-GPIO mux for requested pins; hooked into upstream gpio_request_enable | N-rb | y | |
 | 310-11-net-airoha-disconnect-PHY-after-QDMA-teardown | PHY disconnect ordering | N | n | |
-| 608-net-pcs-airoha-add-AN7581-PON-line-modes | PCS line modes and variant lifecycle (base for later PCS patches) | N-rb | y (context) | |
+| 608-net-pcs-airoha-add-AN7581-PON-line-modes | PCS line modes and variant lifecycle (base for later PCS patches) | N-rb | y (context, field) | |
 | 620-net-pcs-airoha-drop-shared-interface-for-an-restart | an_restart without shared interface state | PR | y (608 context) | #27409 |
 | 621-net-pcs-airoha-AN7581-avoid-resetting-TXPCS-on-link-up | keep TXPCS across link up | N | n | #27413 (same code) |
 | 621-net-pcs-airoha-fix-2L-TXPLL-TCL-regmap-fields | 2-lane TXPLL TCL enable fields | PR | n | #27409 |
@@ -67,6 +67,7 @@ Rebase notes. Each rebased patch keeps its original header and adds a `[rebased 
 - 620 (PR #27409): hunk context in `pcs-airoha.h` adjusted for naoki 608, so it depends on 608.
 - 9999-44: the mailbox timeout/error counters and debugfs hooks are removed because they belong to dropped 9996/9999-15.
 - 608, 744, 939, 990-01: context lines only, to match the pin's tree (GNU patch rejected 608 in CI).
+- 608 also stores the PON RX interface in a new `priv->pon_interface`: naoki66's 310-09 has `interface` in `struct airoha_pcs_port`, upstream's keeps it in `airoha_pcs_priv` (which 620 then removes), so `port->interface` failed to compile in CI. The PON PCS has one port, and 627's context covers the whole port struct, so the field goes in priv beside `pon_mode`.
 
 ## Dropped
 
@@ -99,7 +100,7 @@ heuristic scan; the CI kernel compile is the real check.
 
 Same-named airoha patches whose naoki66 version differs from the pin's (310-09, 310-10, 203-01, 203-02, 605, 250-01):
 we keep upstream's (newer) versions and do not override them. Carried patches written against naoki66's older 310-09
-(608, 745, 630) are marked compile-check in CI; 630 was already context-rebased for the difference.
+(608, 745, 630) are marked compile-check in CI; 630 was already context-rebased for the difference, and 608 for the `interface` field. A diff of the struct definitions in both 310-09 versions shows that field as the only difference.
 
 ## Upstream PR mapping
 
