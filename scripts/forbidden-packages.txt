@@ -14,3 +14,4 @@ CONFIG_PACKAGE_iperf3
 CONFIG_PACKAGE_mdio-tools
 CONFIG_PACKAGE_phytool
 CONFIG_PACKAGE_openssh-sftp-server
+CONFIG_PACKAGE_luci
