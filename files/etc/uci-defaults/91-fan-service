@@ -1,0 +1,6 @@
+#!/bin/sh
+# Both fan services start at START=99; with both enabled the vendor curve
+# overwrites the owner's choice, so disable airoha_fan when naoki66's fan is installed.
+INITD=${INITD:-/etc/init.d}
+[ -x "$INITD/fan" ] && "$INITD/airoha_fan" disable
+exit 0

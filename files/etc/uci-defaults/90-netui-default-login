@@ -1,0 +1,4 @@
+#!/bin/sh
+# First boot: create the default netui login (change the password after signing in).
+[ -n "$(uci -q get rpcd.netui)" ] || printf '12345678\n12345678\n' | netui-passwd
+exit 0
