@@ -3,21 +3,25 @@ on:
   schedule:
     - cron: '0 3 * * 1'
   workflow_dispatch:
-permissions:
-  contents: write # pushes bot/bump-openwrt only, never main
-  pull-requests: write
+permissions: {}
 concurrency: bump-openwrt
 jobs:
-  bump:
+  # Builds unreviewed third-party code (new OpenWrt SHA, netui npm build): no token, no write access.
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.sha.outputs.changed }}
+      new: ${{ steps.sha.outputs.new }}
     env:
       WORK: ${{ github.workspace }}/../work
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
+          persist-credentials: false
       - id: sha
         run: |
           . ./upstream.lock
@@ -37,17 +41,50 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/../work/openwrt/dl
-          key: dl-${{ hashFiles('upstream.lock') }}
-          restore-keys: dl-
+          # Own namespace: this untrusted build must not seed build.yml's cache.
+          key: bump-dl-${{ hashFiles('upstream.lock') }}
+          restore-keys: bump-dl-
       - name: Build
         if: steps.sha.outputs.changed == 'true'
         continue-on-error: true
         run: bash scripts/ci-stages.sh "$WORK" "$RUNNER_TEMP/status"
-      - name: Open or update PR
-        if: steps.sha.outputs.changed == 'true'
-        run: |
-          short=$(echo "${{ steps.sha.outputs.new }}" | cut -c1-9)
+      - if: always() && steps.sha.outputs.changed == 'true'
+        run: mkdir -p "$RUNNER_TEMP/status"
+      - if: always() && steps.sha.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bump-status
+          path: ${{ runner.temp }}/status
+          if-no-files-found: ignore
+  # Holds the write token, runs no build code. The artifact is data only: just the SHA from the
+  # job output (re-validated by bump-upstream.sh) and the status/log files are used.
+  pr:
+    needs: build
+    if: always() && needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # pushes bot/bump-openwrt only, never main
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NEW: ${{ needs.build.outputs.new }}
+      RESULT: ${{ needs.build.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: bump-status
+          path: ${{ runner.temp }}/status
+        continue-on-error: true
+      - run: |
+          bash scripts/bump-upstream.sh "$NEW"
+          short=$(echo "$NEW" | cut -c1-9)
           mkdir -p "$RUNNER_TEMP/status"
+          # A cancelled/crashed build job leaves no failed-stage; say so rather than report a pass.
+          [ -f "$RUNNER_TEMP/status/failed-stage" ] || [ "$RESULT" = success ] || echo build > "$RUNNER_TEMP/status/failed-stage"
+          [ -f "$RUNNER_TEMP/status/build.log" ] || echo "no log: build job result $RESULT" > "$RUNNER_TEMP/status/build.log"
           bash scripts/bump-pr-body.sh "$RUNNER_TEMP/status" "$short" > "$RUNNER_TEMP/body.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

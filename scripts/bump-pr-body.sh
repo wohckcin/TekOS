@@ -9,7 +9,10 @@ if [ ! -f "$dir/failed-stage" ]; then
   echo "Build passed (prepare, config, build, image checks). Merge after review."
   exit 0
 fi
-stage=$(cat "$dir/failed-stage"); log=$dir/$stage.log
+stage=$(cat "$dir/failed-stage")
+# Status files come from the untrusted build job: treat as data, allowlist the stage name.
+case "$stage" in prepare|config|build|check-image) ;; *) echo "**Build failed** (unrecognised stage in status data)."; exit 0;; esac
+log=$dir/$stage.log
 echo "**Build failed at stage \`$stage\`.** Do not merge as is."
 echo
 patches=$( { grep -o 'patch failed: .*' "$log" || true; grep -E 'does not apply|Hunk #[0-9]+ FAILED' "$log" | head -n5 || true; } )
