@@ -8,8 +8,12 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions: {}
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
+    name: Build firmware
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     permissions:
@@ -17,18 +21,19 @@ jobs:
     env:
       WORK: ${{ github.workspace }}/../work
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+          package-manager-cache: false
       - if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning]
         with:
           path: ${{ github.workspace }}/../work/openwrt/dl
-          # Not used on tag (release) builds; exact key, no restore-keys fallback.
+          # Not used on tag (release) builds, the only ones that publish; exact key, no restore-keys fallback.
           key: dl-${{ hashFiles('upstream.lock') }}
       - name: Unit tests
         run: for t in tests/test-*.sh; do echo "== $t"; bash "$t"; done
@@ -38,7 +43,7 @@ jobs:
       # build.sh already ran check-ubi-size.sh; this checks the built image.
       - name: Check image (sysupgrade metadata, packages, mt76 modparam)
         run: bash scripts/check-image.sh "$WORK/openwrt"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware
           path: |
@@ -48,13 +53,14 @@ jobs:
             ${{ github.workspace }}/../work/out/*.buildinfo
   # Write token lives only here; no build code runs.
   release:
+    name: Publish release
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: write # gh release create
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: firmware
           path: out
