@@ -10,7 +10,7 @@ mk() {
   local t=$1 dev=${2:-'["gemtek,xr1710g-ubi","econet,xr1710g-ubi"]'} compat=${3:-2.0}
   local bin=$t/bin/targets/airoha/an7581 ud=$t/build_dir/target-aarch64_musl/root-airoha/etc/uci-defaults
   mkdir -p "$bin" "$ud"
-  { printf 'FITDATA\000\001binary'; printf '{"metadata_version":"1.1","compat_version":"%s","supported_devices":%s,"version":{"dist":"OpenWrt","version":"SNAPSHOT","revision":"r1","target":"airoha/an7581","board":"gemtek_xr1710g-ubi"}}' "$compat" "$dev"; } > "$bin/openwrt-airoha-an7581-gemtek_xr1710g-ubi-squashfs-sysupgrade.itb"
+  { printf 'FITDATA\000\001binary'; printf '{"metadata_version":"1.1","compat_version":"%s","new_supported_devices":%s,"supported_devices":["gemtek,xr1710g-ubi econet,xr1710g-ubi - Image version mismatch: image 2.0, device 1.0."],"version":{"dist":"OpenWrt","version":"SNAPSHOT","revision":"r1","target":"airoha/an7581","board":"gemtek_xr1710g-ubi"}}' "$compat" "$dev"; } > "$bin/openwrt-airoha-an7581-gemtek_xr1710g-ubi-squashfs-sysupgrade.itb"
   printf 'netui - 0.7.0\nluci-app-w1700k-fancontrol - 1\nairoha-en7581-mt7996-npu-firmware - 1\nkmod-ifb - 6.18\ntailscale - 1.80\nbusybox - 1\n' > "$bin/openwrt-airoha-an7581-gemtek_xr1710g-ubi.manifest"
   printf '#!/bin/sh\nexit 0\n' > "$ud/zz-xr1710g-luci-language-v2"
 }

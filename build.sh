@@ -57,11 +57,13 @@ feeds() {
   git -C "$NETUI_SRC" checkout -q -f "$NETUI_TAG"
   (cd "$NETUI_SRC" && eval "${NETUI_BUILD_CMD:-npm ci && npm run build}")
   # netui's own Makefile as-is: scan.mk only indexes a Makefile whose text calls
-  # BuildPackage (a wrapper that includes it is skipped). It finds ../dist via
-  # readlink and takes NETUI_VERSION from the environment.
+  # BuildPackage (a wrapper that includes it is skipped). It takes NETUI_DIST
+  # and NETUI_VERSION from the environment. A copy, not a symlink: package.mk
+  # names the install list after the real dir, and package/install only reads
+  # pkginfo/netui.default.install (a dir named openwrt drops netui silently).
   rm -rf "$work/netui-feed"
   mkdir -p "$work/netui-feed"
-  ln -s "$NETUI_SRC/openwrt" "$work/netui-feed/netui"
+  cp -R "$NETUI_SRC/openwrt" "$work/netui-feed/netui"
   { local line var sha
     while IFS= read -r line; do
       # shellcheck disable=SC2086 # word-split on purpose: kind name url
@@ -108,7 +110,7 @@ build() {
 if [ -n "${2:-}" ]; then
   mkdir -p "$2"
   set -- "$1" "$(cd "$2" && pwd)"
-  export NETUI_SRC="$2/netui-src" NETUI_VERSION="${NETUI_TAG#v}"
+  export NETUI_SRC="$2/netui-src" NETUI_DIST="$2/netui-src/dist" NETUI_VERSION="${NETUI_TAG#v}"
 fi
 
 case "${1:-}" in

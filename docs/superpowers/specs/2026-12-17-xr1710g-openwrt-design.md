@@ -141,9 +141,11 @@ scripts/, tests/         # config/image checks, CI helpers; one test per task
 README.md                # flashing, upgrading from naoki66, defaults, warnings
 ```
 
-netui is fed from its own `openwrt/` Makefile at the pinned tag (a symlinked
-feed, no wrapper), because OpenWrt's `scan.mk` only indexes a Makefile whose
-own text calls `BuildPackage`.
+netui is fed from its own `openwrt/` Makefile at the pinned tag (no
+wrapper), because OpenWrt's `scan.mk` only indexes a Makefile whose own text
+calls `BuildPackage`. The feed holds a copy named `netui/`, not a symlink to
+`openwrt/`: `package.mk` names the install list after the real directory, and
+the third CI build left netui out of the image without an error (2026-12-18).
 
 ### Target and device
 

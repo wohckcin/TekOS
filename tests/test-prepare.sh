@@ -51,6 +51,8 @@ assert_contains "$FC" "#src-git targets" "comments kept"
 [ -f "$W/netui-feed/netui/Makefile" ] || fail "netui feed Makefile missing"
 [ -f "$W/netui-feed/netui/files/f" ] || fail "netui files not linked"
 [ -f "$W/netui-feed/netui/agent/a" ] || fail "netui agent not linked"
+# package.mk names pkginfo/<dir>.default.install after the real dir; package/install looks for netui.
+assert_eq netui "$(basename "$(cd "$W/netui-feed/netui" && pwd -P)")" "netui feed real dir name"
 # include/scan.mk only indexes Makefiles whose own text calls BuildPackage (no include following).
 grep -aqE 'call (Build/DefaultTargets|BuildPackage|BuildContainer|BuildCompose|KernelPackage)' "$W/netui-feed/netui/Makefile" || fail "feed Makefile invisible to scan.mk"
 LOG=$(cat "$FEEDS_LOG")

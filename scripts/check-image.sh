@@ -11,7 +11,9 @@ itb=$(one "$bin/*gemtek_xr1710g-ubi*sysupgrade.itb")
 if [ -z "$itb" ]; then err "sysupgrade.itb not found in $bin"; else
   # fwtool appends the metadata JSON (starts {"metadata_version":...) to the image.
   meta=$(LC_ALL=C tr -d ' \n' < "$itb" | LC_ALL=C grep -a -o '{[[:print:]]*"metadata_version"[[:print:]]*' | tail -n1 || true)
-  devs=$(echo "$meta" | grep -o '"supported_devices":\[[^]]*\]' || true)
+  # compat 2.0: sysupgrade matches new_supported_devices; supported_devices is one
+  # string carrying the wipe-config message for 1.0 devices.
+  devs=$(echo "$meta" | grep -o '"new_supported_devices":\[[^]]*\]' || true)
   case "$devs" in *'"gemtek,xr1710g-ubi"'*) ;; *) err "supported_devices lacks gemtek,xr1710g-ubi in image metadata: ${meta:-none}";; esac
   # 2.0 comes from the YYH2913 branch (XR1710G BMT/BBT guard); a change means the base moved.
   case "$meta" in *'"compat_version":"2.0"'*) ;; *) err "compat_version is not 2.0: ${meta:-none}";; esac
