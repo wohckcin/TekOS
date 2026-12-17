@@ -256,9 +256,14 @@ Root keeps OpenWrt's default (no password) until Set Up. LAN `192.168.1.1`.
   from releases is the builder's call.
 - **Whether `airoha-an7581-mt7996-board` is needed** or upstream's board
   files already cover Wi-Fi defaults and MAC addresses.
-- **Package availability on `main`**: confirm `speedtestcpp`, `wifischedule`,
-  `cloudflared`, `tailscale`, `opennds` exist in the pinned feeds; fall back to
-  `librespeed-cli` if `speedtestcpp` does not.
+- **Package availability**: checked 2026-12-17 against the OpenWrt snapshot
+  indexes for `aarch64_cortex-a53` (base, luci, packages, routing) and the
+  `airoha/an7581` kmods (kernel 6.18.41). Every add-on, every netui
+  dependency, `kmod-ifb`, `kmod-sched-cake`, `kmod-wireguard`, `kmod-tun`,
+  `wpad-mesh-mbedtls` and the device firmware packages are present. Upstream's
+  `kmod-mt7996e` there is mt76 `2026.07.01~59676919`, five months older than
+  naoki66's `2026-12-09 d51a5f8`. The defconfig check still guards the pinned
+  commit.
 - **netui feed wrapper**: whether to vendor netui's `openwrt/Makefile` at the
   pinned tag or fetch it; it builds the web UI (`dist/`) with Node, so CI
   needs Node, or the wrapper uses the release's prebuilt files.
