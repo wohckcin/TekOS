@@ -257,11 +257,16 @@ Root keeps OpenWrt's default (no password) until Set Up. LAN `192.168.1.1`.
 
 ## Left to the builder
 
-- **Which naoki66 kernel patches to carry.** Decided 2026-12-17 after
-  reading them: carry 58 of the 60, all except two that upstream already has
-  under other numbers. The PON/AN7583/parallel-NAND ones stay: the offload
-  patches are written on top of them, and they are inert on this board (DT-,
-  Kconfig- or flag-gated). Reasons in the plan, Task 7. Confirm the router boots with 10G ports, PCIe (Wi-Fi) and
+- **Which naoki66 kernel patches to carry.** First decided as 58 of the 60;
+  revised 2026-12-17 by the owner ("rebase core") after only 32 applied on the
+  pin, because naoki66's tree sits on kernel 6.18.66 with modified upstream
+  patches. Now carried: the naoki66 patches that apply unchanged, YYH2913's
+  open PCS PRs #27409–#27412 in place of naoki66's 620/628/629/9999-45,
+  hand-rebased 204, 630 and 9999-44, and open PRs #27037, #27056, #26929,
+  #27305, #27405 as tree patches. Dropped: PON and PPE-offload series (NAT
+  offload runs on the CPU), 265 (upstream has it), 920-17 and 990-02 (need
+  dropped patches). The list and reasons are in `docs/kernel-patches.md`.
+  Confirm the router boots with 10G ports, PCIe (Wi-Fi) and
   NPU up. Record the naoki66 commit the patches came from in
   `upstream.lock`.
 - **Upstream's `chainload-uboot.itb` artifact** is not used or shipped as an

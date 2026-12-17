@@ -10,7 +10,7 @@ Verification (R3): all 41 patches apply with `patch -p1` (dry run, then real) on
 upstream generic backport, pending, hack and airoha patches: 0 rejects, no fuzz reported. BSD patch prints no offsets.
 The kernel compile is pending CI (Task 8).
 
-Sync: `scripts/sync-naoki66.sh` vendors only the 31 verbatim naoki66 files (explicit allowlist). The PR patches
+Sync: `scripts/sync-naoki66.sh` vendors only the 30 verbatim naoki66 files (explicit allowlist). The PR patches
 and the rebased patches are committed directly and are never overwritten by the sync.
 
 ## Carried patches (41)
