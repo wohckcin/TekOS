@@ -25,4 +25,13 @@ assert_contains "$out" "missing: CONFIG_PACKAGE_kmod-ifb" "=m msg"
 # anchoring: kmod-ifb2=y must not satisfy kmod-ifb
 sed 's/^CONFIG_PACKAGE_kmod-ifb=y$/CONFIG_PACKAGE_kmod-ifb2=y/' "$G" > "$T/c"
 run "$T/c"; assert_eq 1 "$rc" "prefix exit"
+
+grep -vx 'CONFIG_KERNEL_NET_AIROHA_NPU=y' "$G" > "$T/c"
+run "$T/c"; assert_eq 1 "$rc" "npu exit"
+assert_contains "$out" "missing: CONFIG_KERNEL_NET_AIROHA_NPU" "npu msg"
+
+{ cat "$G"; echo CONFIG_PACKAGE_owut=m; } > "$T/c"
+run "$T/c"; assert_eq 1 "$rc" "forbidden =m exit"
+
+run "$T/nonexistent"; assert_eq 2 "$rc" "absent file exit"
 echo "PASS test-check-config"

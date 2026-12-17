@@ -26,3 +26,4 @@ CONFIG_PACKAGE_luci
 CONFIG_PACKAGE_px5g-mbedtls
 CONFIG_PACKAGE_luci-app-airoha-fancontrol
 CONFIG_PACKAGE_luci-compat
+CONFIG_KERNEL_NET_AIROHA_NPU
