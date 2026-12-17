@@ -5,31 +5,28 @@ Pin: OpenWrt `3bff3809f0dfe21d480188157b0b9213deff0799`. naoki66 source: `995de5
 
 Policy ("rebase core"): carry every naoki66 patch that applies cleanly on the pin, take the 10G PCS fixes from
 YYH2913's open upstream PRs (#27409 to #27412) where they cover naoki's code, and drop the PON and PPE-offload series.
+Patches for hardware the XR1710G does not have are dropped too (owner decision 2026-12-17, see Dropped): upstream
+OpenWrt already supports the board as `gemtek_xr1710g-ubi`, so naoki66's patches are fixes on top, not enablement.
 
-Verification (R3): all 41 patches apply with `patch -p1` (dry run, then real) on vanilla linux-6.18.68 after the
-upstream generic backport, pending, hack and airoha patches: 0 rejects, no fuzz reported. BSD patch prints no offsets.
+Verification: all 35 patches, plus the tree patches, apply on vanilla linux-6.18.68 after the upstream generic
+backport, pending, hack and airoha patches with GNU-strict `patch -F0` (no fuzz), in OpenWrt's order. An earlier check
+with macOS BSD patch missed context drift that GNU patch rejects in CI (608, 744, 939, 990-01, now rebased).
 The kernel compile is pending CI (Task 8).
 
-Sync: `scripts/sync-naoki66.sh` vendors only the 30 verbatim naoki66 files (explicit allowlist). The PR patches
+Sync: `scripts/sync-naoki66.sh` vendors only the 20 verbatim naoki66 files (explicit allowlist). The PR patches
 and the rebased patches are committed directly and are never overwritten by the sync.
 
-## Carried patches (41)
+## Carried patches (35)
 
 Source: N = naoki66 verbatim; N-rb = naoki66, rebased onto the pin; PR = YYH2913 open upstream PR, carried under its PR file name.
 
 | Patch | Purpose | Source | Rebased | Upstream PR |
 |---|---|---|---|---|
 | 130-mtd-spinand-esmt-... | disambiguate ESMT F50L2G41XA from Micron | N | n | |
-| 140-mtd-nand-ecc-mtk-... | EN7581 ECC support | N | n | |
-| 141-mtd-rawnand-mtk-... | EN7581 raw NAND support | N | n | |
-| 142-arm64-dts-airoha-... | EN7581 parallel NAND nodes | N | n | |
 | 200-watchdog-airoha-default-28s | 28 s hardware maximum watchdog default | N | n | |
 | 204-pinctrl-airoha-mux-requested-AN7581-pins-as-GPIO | force-GPIO mux for requested pins; hooked into upstream gpio_request_enable | N-rb | y | |
-| 205-pinctrl-...-an7581-split-pon-tx-disable-gpio | split TX_DISABLE GPIO (AN7581) | N | n | |
-| 206-pinctrl-...-an7583-split-pon-tx-disable-gpio | split TX_DISABLE GPIO (AN7583) | N | n | |
 | 310-11-net-airoha-disconnect-PHY-after-QDMA-teardown | PHY disconnect ordering | N | n | |
-| 403-nvmem-airoha-add-an7583-efuse | AN7583 eFuse provider | N | n | |
-| 608-net-pcs-airoha-add-AN7581-PON-line-modes | PCS line modes and variant lifecycle (base for later PCS patches) | N | n | |
+| 608-net-pcs-airoha-add-AN7581-PON-line-modes | PCS line modes and variant lifecycle (base for later PCS patches) | N-rb | y (context) | |
 | 620-net-pcs-airoha-drop-shared-interface-for-an-restart | an_restart without shared interface state | PR | y (608 context) | #27409 |
 | 621-net-pcs-airoha-AN7581-avoid-resetting-TXPCS-on-link-up | keep TXPCS across link up | N | n | #27413 (same code) |
 | 621-net-pcs-airoha-fix-2L-TXPLL-TCL-regmap-fields | 2-lane TXPLL TCL enable fields | PR | n | #27409 |
@@ -42,7 +39,7 @@ Source: N = naoki66 verbatim; N-rb = naoki66, rebased onto the pin; PR = YYH2913
 | 627-net-pcs-airoha-relink-completed-live-USXGMII-speed-changes | relink on live USXGMII speed change | PR | n | #27412 |
 | 630-net-pcs-airoha-add-rxlock-recovery-backoff | back off SigDet/CDR recovery; no PR covers it | N-rb | y (context) | |
 | 743-net-phy-realtek-restore-optional-RTK-SerDes-patch | optional RTK SerDes patch | N | n | |
-| 744-net-phy-realtek-reapply-RTK-SerDes-after-aneg | retry RTK SerDes until carrier | N | n | |
+| 744-net-phy-realtek-reapply-RTK-SerDes-after-aneg | retry RTK SerDes until carrier | N-rb | y (context) | |
 | 745-net-pcs-airoha-extend-manual-rx-calib-to-E2-silicon | E2 RX calibration and recovery | N | n | |
 | 747-02-net-phy-realtek-report-actual-RTL826x-autonegotiated-speed | RTL826x actual speed | N | n | |
 | 747-net-phy-realtek-add-RTL8261-USXGMII-inband-control | RTL8261 USXGMII in-band | N | n | |
@@ -52,11 +49,11 @@ Source: N = naoki66 verbatim; N-rb = naoki66, rebased onto the pin; PR = YYH2913
 | 928-02-dt-bindings-net-airoha-npu-dma-pool | NPU DMA pool binding | N | n | |
 | 929-03-phy-airoha-match-vendor-IDAC-coarse-search-and-log-lock | PHY IDAC coarse search | N | n | |
 | 929-net-airoha-refill-RX-rings-with-no-host-descriptors | RX ring refill | N | n | |
-| 939-net-airoha-npu-validate-wlan-tx-bufid-reservation | MT7996 tx-bufid size check | N | n | |
+| 939-net-airoha-npu-validate-wlan-tx-bufid-reservation | MT7996 tx-bufid size check | N-rb | y (context) | |
 | 950-PCI-mediatek-gen3-configure-EN7581-link-... | EN7581 PCIe link and dual-HIF PERST order | N | n | |
 | 951-phy-airoha-preserve-pcie-mode-during-usb3-calibration | keep PCIe mode in USB3 calibration | N | n | |
 | 980-revert-fraglist-gro-by-default | revert fraglist GRO default | N | n | |
-| 990-01-smartrg-netfilter-nf_flow_table-invalidate-... | invalidate flows on FDB roaming | N | n | |
+| 990-01-smartrg-netfilter-nf_flow_table-invalidate-... | invalidate flows on FDB roaming | N-rb | y (context) | |
 | 9999-40-net-airoha-export-existing-hardware-ethtool-stats | GDM counters in ethtool -S | N | n | |
 | 9999-42-net-macvlan-add-ndo-fill-forward-path | macvlan ndo_fill_forward_path | N | n | |
 | 9999-44-net-airoha-npu-serialize-mailbox-completion | serialize NPU mailbox completion | N-rb | y (see below) | |
@@ -69,6 +66,7 @@ Rebase notes. Each rebased patch keeps its original header and adds a `[rebased 
 - 630: context rebase; `AIROHA_PCS_MAX_RX_SIGDET_PRESENCE_CNT` (defined by naoki 310-09, not upstream) replaced by literal 4.
 - 620 (PR #27409): hunk context in `pcs-airoha.h` adjusted for naoki 608, so it depends on 608.
 - 9999-44: the mailbox timeout/error counters and debugfs hooks are removed because they belong to dropped 9996/9999-15.
+- 608, 744, 939, 990-01: context lines only, to match the pin's tree (GNU patch rejected 608 in CI).
 
 ## Dropped
 
@@ -83,6 +81,9 @@ Rebase notes. Each rebased patch keeps its original header and adds a `[rebased 
 | 920-17 | PPPoE header in PPE/WAN MTU; applies but does not compile, it uses `AIROHA_DEV_F_PON` defined only by dropped 922. A WAN-wide rebase would change its semantics |
 | 990-02 | uses `struct netevent_bridge_path` / `NETEVENT_BRIDGE_PATH_CHANGE`, defined only by naoki66's generic `pending-6.18/9998-net-notify-bridge-path-changes.patch` (not carried); its only emitter is the dropped 9999-46 |
 | 920-20, 922, 925 | PON series (dropped by owner decision) |
+| 140, 141, 142 | EN7581 raw/parallel NAND (ECC, controller, disabled dts nodes); the XR1710G boots from SPI-NAND (`snfi`/`spi_nand`). 140 also left `MTD_NAND_ECC_MEDIATEK` unset, failing kernel configure |
+| 205, 206 | split PON TX_DISABLE GPIO (AN7581, AN7583); no XR1710G dts node uses the PON TX_DISABLE pin function (its `pon_pcs` is only the 10G SerDes) |
+| 403 | AN7583 eFuse driver; wrong SoC. It also left `NVMEM_AIROHA_EFUSE` unset, failing kernel configure |
 | 9990, 9993, 9994, 9995, 9996, 9999-11, -12, -14, -15, -16, -17, -18, -41, -43, -46 | PPE-offload series (dropped by owner decision) |
 
 Dependency check (symbols defined by dropped patches against kept patches): the only dependency found was 920-17 on
@@ -93,7 +94,7 @@ Generic patches: naoki66's `target/linux/generic` (backport/pending/hack-6.18) h
 (e.g. 675-01..07 bridge flow offload, 9998 bridge path notifier, 952 conntrack events, 9918/9990 eip93). Method: the
 symbols defined by each absent patch (added `#define`, struct/enum and function lines) were matched against the added
 lines of every carried patch, then each carried patch was grepped for the key symbols. Result: the only hit was 990-02
-(dropped above, 41 carried patches remain); no other carried patch uses a symbol from a patch we lack. This is a
+(dropped above); no other carried patch uses a symbol from a patch we lack. This is a
 heuristic scan; the CI kernel compile is the real check.
 
 Same-named airoha patches whose naoki66 version differs from the pin's (310-09, 310-10, 203-01, 203-02, 605, 250-01):
@@ -143,5 +144,5 @@ aborting the upgrade. It reads `vendor` only; it never writes it.
 ## M1 hand-off checklist (owner, no flashing yet)
 
 1. CI (Task 8) builds the image for the XR1710G.
-2. Confirm all 41 kernel patches compile (R2: not verified locally).
+2. Confirm all 35 kernel patches compile (R2: not verified locally).
 3. Review the dropped table above, especially 629/9999-45 and 920-17, before relying on 10G or PPPoE offload.
