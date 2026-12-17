@@ -94,7 +94,8 @@ build() {
 # Feed Makefile reads these in every stage (prepare, config, build).
 if [ -n "${2:-}" ]; then
   mkdir -p "$2"
-  export NETUI_SRC="$(cd "$2" && pwd)/netui-src" NETUI_VERSION="${NETUI_TAG#v}"
+  set -- "$1" "$(cd "$2" && pwd)"
+  export NETUI_SRC="$2/netui-src" NETUI_VERSION="${NETUI_TAG#v}"
 fi
 
 case "${1:-}" in

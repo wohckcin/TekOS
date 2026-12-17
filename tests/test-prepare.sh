@@ -54,6 +54,9 @@ assert_contains "$LOG" "install -a -p packages" "install packages feed"
 assert_contains "$LOG" "install -a -p netui" "install netui feed"
 assert_contains "$LOG" "install -p airoha luci-app-airoha-fancontrol" "airoha single pkg"
 case "$LOG" in *"-a -p airoha"*) fail "airoha must not be installed with -a";; esac
+(cd "$T" && "$HERE/../build.sh" prepare relwork)
+RL=$(grep '^src-link netui ' "$T/relwork/openwrt/feeds.conf")
+case "$RL" in "src-link netui /"*) ;; *) fail "relative WORK: src-link not absolute: $RL";; esac
 [ -f "$W/openwrt/new/file.txt" ] || fail "overlay file missing"
 [ -f "$W/openwrt/keep/x.patch" ] || fail "overlay .patch not copied"
 [ -f "$W/openwrt/files/etc/uci-defaults/90-x" ] || fail "files/ not copied to openwrt/files"
