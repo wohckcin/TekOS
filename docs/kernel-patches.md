@@ -122,9 +122,10 @@ is merged upstream and the pin moves past it.
 |---|---|---|---|
 | #27037 | airoha: an7581: disable RTD2 on Gemtek boards | `tree-patches/pr27037-disable-rtd2-gemtek.patch` | Gemtek dtsi: disables the unused RTD2 hwmon channel |
 | #27056 | airoha: an7581: handle relocated Gemtek factory data | `tree-patches/pr27056-gemtek-factory-data-reloc.patch` | platform.sh finds the DSD/EEPROM after NAND bad-block relocation and rebuilds the factory volume |
-| #26929 | airoha: an7581: stop the fan init script from guessing the hwmon path | `tree-patches/pr26929-airoha-fan-hwmon-path.patch` | fan control init script uses the right hwmon path |
 | #27305 | hostapd: skip radar DFS requirement check on 6 GHz band | `tree-patches/pr27305-hostapd-6ghz-dfs-check.patch` | 6 GHz AP start (Makefile bump plus 968 package patch) |
 | #27405 | airoha: fix AN7581 NPU WLAN tx-bufid reserved-memory overlap | `tree-patches/pr27405-npu-wlan-txbufid-reserved-mem.patch` | fixes the reserved-memory overlap in an7581-npu-wlan.dtsi; pairs with carried 939 |
+
+Not carried: #26929 (airoha_fan hwmon path) — left out by the owner 2026-12-17; our first boot disables airoha_fan when the fancontrol service is installed.
 
 `tree-patches/airoha-pcs-reg-size-pr27410.patch` (PR #27410 dtsi part) follows the same rule.
 

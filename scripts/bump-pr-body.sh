@@ -16,7 +16,7 @@ patches=$( { grep -o 'patch failed: .*' "$log" || true; grep -E 'does not apply|
 if [ -n "$patches" ]; then
   echo "A carried patch no longer applies:"
   echo '```'; echo "$patches"; echo '```'
-  echo "Most likely an open upstream PR merged (#27037, #27056, #26929, #27305, #27405, #27409-#27413). Drop our copy as docs/kernel-patches.md says, then re-run."
+  echo "Most likely an open upstream PR merged (#27037, #27056, #27305, #27405, #27409-#27413). Drop our copy as docs/kernel-patches.md says, then re-run."
   for n in $(echo "$patches" | grep -o 'pr[0-9]\{4,\}' | tr -d pr | sort -u); do echo "- carried patch matches upstream PR #$n"; done
   echo
 fi
