@@ -1,0 +1,13 @@
+diff --git a/target/linux/airoha/image/an7581.mk b/target/linux/airoha/image/an7581.mk
+index 4a711279dc..1a9d5ddc84 100644
+--- a/target/linux/airoha/image/an7581.mk
++++ b/target/linux/airoha/image/an7581.mk
+@@ -132,6 +132,8 @@ define Device/gemtek_xr1710g-ubi
+   ARTIFACTS := chainload-uboot.itb
+   ARTIFACT/chainload-uboot.itb := an7581-chainloader gemtek_xr1710g
+   SOC := an7581
++  SUPPORTED_DEVICES += gemtek,xr1710g
++  DEVICE_PACKAGES += wpad-mesh-mbedtls -wpad-basic-mbedtls
+ endef
+ TARGET_DEVICES += gemtek_xr1710g-ubi
+ 

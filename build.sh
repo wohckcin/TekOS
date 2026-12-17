@@ -43,8 +43,23 @@ config() {
   (cd "$tree" && make defconfig && "$REPO/scripts/check-config.sh" .config)
 }
 
+build() {
+  local work=$1
+  local tree=$work/openwrt
+  [ -d "$tree" ] || { echo "run prepare and config first: $tree not found" >&2; exit 1; }
+  # Later stages needing env (e.g. NETUI_SRC) get wired in here, before make.
+  (cd "$tree" && make -j"$(nproc)" world)
+  local dtb
+  dtb=$(find "$tree"/build_dir/target-*/linux-airoha_an7581 -name image-an7581-gemtek_xr1710g-ubi.dtb | head -n1)
+  [ -n "$dtb" ] || { echo "dtb not found: image-an7581-gemtek_xr1710g-ubi.dtb" >&2; exit 1; }
+  "$REPO/scripts/check-ubi-size.sh" "$dtb"
+  mkdir -p "$work/out"
+  cp -R "$tree"/bin/targets/airoha/an7581/. "$work/out/"
+}
+
 case "${1:-}" in
   prepare) [ -n "${2:-}" ] || { echo "usage: build.sh prepare <WORK>" >&2; exit 2; }; prepare "$2" ;;
   config) [ -n "${2:-}" ] || { echo "usage: build.sh config <WORK>" >&2; exit 2; }; config "$2" ;;
-  *) echo "usage: build.sh prepare|config <WORK>" >&2; exit 2 ;;
+  build) [ -n "${2:-}" ] || { echo "usage: build.sh build <WORK>" >&2; exit 2; }; build "$2" ;;
+  *) echo "usage: build.sh prepare|config|build <WORK>" >&2; exit 2 ;;
 esac
