@@ -34,6 +34,10 @@ assert_eq world "$(cat "$W/openwrt/target/x.txt")" "patched"
 
 "$HERE/../build.sh" prepare "$W"
 assert_eq world "$(cat "$W/openwrt/target/x.txt")" "re-run"
+# stale files/ entries are removed on re-prepare
+echo stale > "$W/openwrt/files/stale"
+"$HERE/../build.sh" prepare "$W"
+[ ! -e "$W/openwrt/files/stale" ] || fail "stale files/ entry survived"
 
 cat > "$TP/b.patch" <<'P'
 --- a/target/x.txt
@@ -45,10 +49,6 @@ P
 rc=0; err=$("$HERE/../build.sh" prepare "$W" 2>&1 >/dev/null) || rc=$?
 [ "$rc" -ne 0 ] || fail "expected non-zero exit"
 assert_contains "$err" "patch failed: b.patch" "stderr"
-# stale files/ entries are removed on re-prepare
-echo stale > "$W/openwrt/files/stale"
-"$HERE/../build.sh" prepare "$W"
-[ ! -e "$W/openwrt/files/stale" ] || fail "stale files/ entry survived"
 # missing TREE_PATCHES_DIR / OVERLAY_DIR must fail
 rc=0; TREE_PATCHES_DIR=$T/nope "$HERE/../build.sh" prepare "$W" >/dev/null 2>&1 || rc=$?
 [ "$rc" -ne 0 ] || fail "missing TREE_PATCHES_DIR should fail"
