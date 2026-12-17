@@ -36,7 +36,15 @@ prepare() {
   done < <(find "$tpatches" -name '*.patch' | LC_ALL=C sort)
 }
 
+config() {
+  local tree=$1/openwrt
+  [ -d "$tree" ] || { echo "run prepare first: $tree not found" >&2; exit 1; }
+  cp "$REPO/seed.config" "$tree/.config"
+  (cd "$tree" && make defconfig && "$REPO/scripts/check-config.sh" .config)
+}
+
 case "${1:-}" in
   prepare) [ -n "${2:-}" ] || { echo "usage: build.sh prepare <WORK>" >&2; exit 2; }; prepare "$2" ;;
-  *) echo "usage: build.sh prepare <WORK>" >&2; exit 2 ;;
+  config) [ -n "${2:-}" ] || { echo "usage: build.sh config <WORK>" >&2; exit 2; }; config "$2" ;;
+  *) echo "usage: build.sh prepare|config <WORK>" >&2; exit 2 ;;
 esac

@@ -1,0 +1,4 @@
+CONFIG_PACKAGE_owut
+CONFIG_PACKAGE_luci-app-attendedsysupgrade
+CONFIG_PACKAGE_dnsmasq
+CONFIG_PACKAGE_wpad-basic-mbedtls
