@@ -26,6 +26,7 @@ jobs:
         run: |
           . ./upstream.lock
           new=$(git ls-remote "$OPENWRT_URL" refs/heads/main | cut -f1)
+          case "$new" in *[!0-9a-f]*|"") echo "bad ls-remote result: '$new'" >&2; exit 1;; esac
           [ "${#new}" = 40 ] || { echo "bad ls-remote result: '$new'" >&2; exit 1; }
           echo "new=$new" >> "$GITHUB_OUTPUT"
           if [ "$new" != "$OPENWRT_SHA" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
@@ -37,13 +38,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - if: steps.sha.outputs.changed == 'true'
-        uses: actions/cache@v4
-        with:
-          path: ${{ github.workspace }}/../work/openwrt/dl
-          # Own namespace: this untrusted build must not seed build.yml's cache.
-          key: bump-dl-${{ hashFiles('upstream.lock') }}
-          restore-keys: bump-dl-
       - name: Build
         if: steps.sha.outputs.changed == 'true'
         continue-on-error: true
@@ -89,6 +83,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B bot/bump-openwrt
+          git diff --quiet && { echo "main already at $short"; exit 0; }
           git commit -am "build: bump openwrt to $short"
           git push --force origin bot/bump-openwrt
           title="build: bump openwrt to $short"

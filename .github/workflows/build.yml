@@ -21,10 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/cache@v4
+      - if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/../work/openwrt/dl
-          # Exact key only: no restore-keys fallback, so release builds never start from a stale or foreign cache.
+          # Not used on tag (release) builds; exact key, no restore-keys fallback.
           key: dl-${{ hashFiles('upstream.lock') }}
       - name: Unit tests
         run: for t in tests/test-*.sh; do echo "== $t"; bash "$t"; done

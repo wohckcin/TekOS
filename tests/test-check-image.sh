@@ -10,7 +10,7 @@ mk() {
   local t=$1 dev=${2:-'["gemtek,xr1710g-ubi","gemtek,xr1710g"]'} compat=${3:-1.0}
   local bin=$t/bin/targets/airoha/an7581 mods=$t/build_dir/target-aarch64_musl/root-airoha/etc/modules.d
   mkdir -p "$bin" "$mods"
-  { printf 'FITDATA\000\001binary'; printf '{"compat_version":"%s","supported_devices":%s,"version":{"dist":"OpenWrt"}}' "$compat" "$dev"; } > "$bin/openwrt-airoha-an7581-gemtek_xr1710g-ubi-squashfs-sysupgrade.itb"
+  { printf 'FITDATA\000\001binary'; printf '{"metadata_version":"1.1","compat_version":"%s","supported_devices":%s,"version":{"dist":"OpenWrt","version":"SNAPSHOT","revision":"r1","target":"airoha/an7581","board":"gemtek_xr1710g-ubi"}}' "$compat" "$dev"; } > "$bin/openwrt-airoha-an7581-gemtek_xr1710g-ubi-squashfs-sysupgrade.itb"
   printf 'netui - 0.7.0\nluci-app-airoha-fancontrol - 1\nkmod-ifb - 6.18\ntailscale - 1.80\nbusybox - 1\n' > "$bin/openwrt-airoha-an7581-gemtek_xr1710g-ubi.manifest"
   echo "mt7996e npu_single_hif=0" > "$mods/mt76-mt7996e"
 }

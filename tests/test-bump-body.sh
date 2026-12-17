@@ -24,4 +24,9 @@ out=$(bash "$S" "$T/k" abc1234); assert_contains "$out" "does not apply" "kernel
 mkdir "$T/x"; echo "../../etc/passwd" > "$T/x/failed-stage"
 out=$(bash "$S" "$T/x" abc1234); assert_contains "$out" "unrecognised stage" "bad stage"
 case "$out" in *root:*) fail "read outside status dir";; esac
+mkdir "$T/b"; echo prepare > "$T/b/failed-stage"
+{ echo 'x ``` injected'; echo '```'; echo '[evil](http://x)'; i=0; while [ $i -lt 3000 ]; do echo "patch failed: $(printf 'a%.0s' $(seq 1 400)).patch"; i=$((i+1)); done; } > "$T/b/prepare.log"
+out=$(bash "$S" "$T/b" abc1234)
+[ "${#out}" -lt 65536 ] || fail "body too long: ${#out}"
+assert_eq 4 "$(printf '%s\n' "$out" | grep -c '^```')" "only our 4 fence lines"
 echo ok

@@ -92,4 +92,9 @@ echo more > "$U/target/y.txt"; git -C "$U" add -A
 git -C "$U" -c user.name=t -c user.email=t@t commit -qm second
 OPENWRT_SHA=$(git -C "$U" rev-parse HEAD) "$HERE/../build.sh" prepare "$W"
 [ -f "$W/openwrt/target/y.txt" ] || fail "new SHA not checked out"
+# tree dir holding only dl/ (restored cache): prepare must succeed and keep dl/
+W2=$T/work2; mkdir -p "$W2/openwrt/dl"; echo cached > "$W2/openwrt/dl/pkg.tar"
+"$HERE/../build.sh" prepare "$W2"
+assert_eq cached "$(cat "$W2/openwrt/dl/pkg.tar")" "dl kept"
+assert_eq world "$(cat "$W2/openwrt/target/x.txt")" "dl-only tree patched"
 echo "PASS test-prepare"

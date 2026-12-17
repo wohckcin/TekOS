@@ -9,8 +9,8 @@ one() { ls $1 2>/dev/null | head -n1; }   # unquoted on purpose: glob
 
 itb=$(one "$bin/*gemtek_xr1710g-ubi*sysupgrade.itb")
 if [ -z "$itb" ]; then err "sysupgrade.itb not found in $bin"; else
-  # fwtool metadata is compact JSON appended to the image.
-  meta=$(tr -d ' \n' < "$itb" | grep -a -o '{"compat_version[^}]*}' | head -n1 || true)
+  # fwtool appends the metadata JSON (starts {"metadata_version":...) to the image.
+  meta=$(LC_ALL=C tr -d ' \n' < "$itb" | LC_ALL=C grep -a -o '{[[:print:]]*"metadata_version"[[:print:]]*' | tail -n1 || true)
   case "$meta" in *'"supported_devices":["gemtek,xr1710g-ubi","gemtek,xr1710g"]'*) ;; *) err "supported_devices wrong or missing in image metadata: ${meta:-none}";; esac
   case "$meta" in *'"compat_version":"1.0"'*) ;; *) err "compat_version is not 1.0: ${meta:-none}";; esac
 fi

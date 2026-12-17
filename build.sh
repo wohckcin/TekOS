@@ -26,6 +26,10 @@ prepare() {
   if [ -d "$tree/.git" ]; then
     git -C "$tree" reset --hard -q
     git -C "$tree" clean -fdxq -e dl -e feeds -e staging_dir -e build_dir
+  elif [ -d "$tree" ]; then
+    # Tree dir without .git (e.g. a restored dl/ cache): init in place, keep its contents.
+    git -C "$tree" init -q
+    git -C "$tree" remote add origin "$OPENWRT_URL"
   else
     git clone -q --filter=blob:none "$OPENWRT_URL" "$tree"
   fi
