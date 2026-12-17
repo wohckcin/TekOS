@@ -40,7 +40,7 @@ Normally through netui (Settings, System, "Install It by Hand", pick this projec
 
 ## Building
 
-Linux x86_64 only (CI uses ubuntu-24.04), with Node 24 for netui and the packages `scripts/ci-setup.sh` installs. Pins live in `upstream.lock`; environment variables of the same name override them.
+Linux x86_64 only (CI uses ubuntu-24.04), with the tools in `mise.toml` (`mise install`: Node 24 for netui, plus shellcheck, zizmor and actionlint for checks) and the packages `scripts/ci-setup.sh` installs. Pins live in `upstream.lock`; environment variables of the same name override them.
 
 ```sh
 ./build.sh prepare <WORK>   # clone upstream, apply overlay, patches, files, feeds

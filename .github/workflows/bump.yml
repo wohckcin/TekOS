@@ -48,10 +48,11 @@ jobs:
       - if: steps.sha.outputs.changed == 'true'
         run: bash scripts/ci-setup.sh
       - if: steps.sha.outputs.changed == 'true'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          node-version: 24
-          package-manager-cache: false
+          version: 2026.12.10
+          install_args: node # version from mise.toml
+          cache: false # this job builds untrusted code
       - name: Build
         if: steps.sha.outputs.changed == 'true'
         continue-on-error: true

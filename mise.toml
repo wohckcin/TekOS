@@ -1,0 +1,7 @@
+[tools]
+# netui's npm build (CI installs only this one).
+node = "24"
+# Local checks: tests/ and scripts/ (shellcheck), .github/workflows/ (zizmor, actionlint).
+shellcheck = "0.12.0"
+zizmor = "1.33.1"
+actionlint = "1.7.12"
