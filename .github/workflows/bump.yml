@@ -15,6 +15,7 @@ jobs:
     outputs:
       changed: ${{ steps.sha.outputs.changed }}
       new: ${{ steps.sha.outputs.new }}
+      feeds: ${{ steps.sha.outputs.feeds }}
     env:
       WORK: ${{ github.workspace }}/../work
     steps:
@@ -29,9 +30,18 @@ jobs:
           case "$new" in *[!0-9a-f]*|"") echo "bad ls-remote result: '$new'" >&2; exit 1;; esac
           [ "${#new}" = 40 ] || { echo "bad ls-remote result: '$new'" >&2; exit 1; }
           echo "new=$new" >> "$GITHUB_OUTPUT"
-          if [ "$new" != "$OPENWRT_SHA" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+          # Feed pins move with it: heads of the feeds listed at the new SHA (validated 40-hex by feed-heads.sh).
+          git fetch -q --depth=1 --filter=blob:none "$OPENWRT_URL" "$new"
+          feeds=$(git show FETCH_HEAD:feeds.conf.default | bash scripts/feed-heads.sh | tr '\n' ' ')
+          echo "feeds=$feeds" >> "$GITHUB_OUTPUT"
+          changed=false; [ "$new" != "$OPENWRT_SHA" ] && changed=true
+          for p in $feeds; do grep -qx "$p" upstream.lock || changed=true; done
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
       - if: steps.sha.outputs.changed == 'true'
-        run: bash scripts/bump-upstream.sh "${{ steps.sha.outputs.new }}"
+        env:
+          NEW: ${{ steps.sha.outputs.new }}
+          FEEDS: ${{ steps.sha.outputs.feeds }}
+        run: bash scripts/bump-upstream.sh "$NEW" $FEEDS
       - if: steps.sha.outputs.changed == 'true'
         run: bash scripts/ci-setup.sh
       - if: steps.sha.outputs.changed == 'true'
@@ -62,6 +72,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       NEW: ${{ needs.build.outputs.new }}
+      FEEDS: ${{ needs.build.outputs.feeds }}
       RESULT: ${{ needs.build.result }}
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +84,7 @@ jobs:
           path: ${{ runner.temp }}/status
         continue-on-error: true
       - run: |
-          bash scripts/bump-upstream.sh "$NEW"
+          bash scripts/bump-upstream.sh "$NEW" $FEEDS
           short=$(echo "$NEW" | cut -c1-9)
           mkdir -p "$RUNNER_TEMP/status"
           # A cancelled/crashed build job leaves no failed-stage; say so rather than report a pass.

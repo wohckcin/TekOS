@@ -32,7 +32,7 @@ echo 'include stub' > "$N/openwrt/Makefile"; echo f > "$N/openwrt/files/f"; echo
 git -C "$N" init -q; git -C "$N" add -A
 git -C "$N" -c user.name=t -c user.email=t@t commit -qm init; git -C "$N" tag v9.9.9
 
-export FEEDS_LOG=$T/feeds.log NETUI_URL=file://$N NETUI_TAG=v9.9.9 AIROHA_APP_URL=file:///airoha.git AIROHA_APP_SHA=abc123
+export FEEDS_LOG=$T/feeds.log NETUI_URL=file://$N NETUI_TAG=v9.9.9 AIROHA_APP_URL=file:///airoha.git AIROHA_APP_SHA=abc123 FEED_PACKAGES_SHA=aaa111 FEED_LUCI_SHA=bbb222
 export NETUI_BUILD_CMD='mkdir -p dist && echo hi > dist/index.html'
 export OPENWRT_URL=file://$U OPENWRT_SHA=$SHA OVERLAY_DIR=$OV FILES_DIR=$FL TREE_PATCHES_DIR=$TP
 W=$T/work
@@ -40,7 +40,11 @@ W=$T/work
 # feeds step
 [ -f "$W/netui-src/dist/index.html" ] || fail "netui dist not built"
 FC=$(cat "$W/openwrt/feeds.conf")
-assert_contains "$FC" "src-git packages" "feeds.conf keeps defaults"
+assert_eq "src-git packages https://example.invalid/packages.git^aaa111" "$(grep '^src-git packages' <<<"$FC")" "packages pinned"
+assert_eq "src-git luci https://example.invalid/luci.git^bbb222" "$(grep '^src-git luci' <<<"$FC")" "luci pinned"
+rc=0; err=$(FEED_LUCI_SHA='' "$HERE/../build.sh" prepare "$W" 2>&1 >/dev/null) || rc=$?
+[ "$rc" -ne 0 ] || fail "missing feed pin must fail"
+assert_contains "$err" "FEED_LUCI_SHA" "missing pin named"
 assert_contains "$FC" "src-link netui " "netui feed"
 assert_contains "$FC" "src-git airoha file:///airoha.git^abc123" "airoha feed pinned"
 assert_contains "$FC" "#src-git targets" "comments kept"
