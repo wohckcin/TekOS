@@ -16,6 +16,7 @@ cat > "$T/bin/netui-passwd" <<S
 #!/bin/sh
 echo called >> "$T/pw.calls"
 cat > "$T/pw.stdin"
+[ ! -f "$T/pwfail" ] || exit 1
 S
 chmod +x "$T/bin/"*
 run() { PATH="$T/bin:$PATH" INITD="$T/initd" sh "$1"; }
@@ -29,6 +30,14 @@ assert_eq 18 "$(wc -c < "$T/pw.stdin" | tr -d ' ')" "stdin bytes"
 rm "$T/pw.calls"; touch "$T/state"
 run "$F/etc/uci-defaults/90-netui-default-login" || fail "90 exit (existing)"
 [ ! -e "$T/pw.calls" ] || fail "netui-passwd called though rpcd.netui exists"
+
+# 90: netui-passwd fails -> script must fail so it is retried next boot
+rm -f "$T/state"; touch "$T/pwfail"
+rc=0; run "$F/etc/uci-defaults/90-netui-default-login" || rc=$?
+[ "$rc" -ne 0 ] || fail "90 swallowed netui-passwd failure"
+touch "$T/state"
+run "$F/etc/uci-defaults/90-netui-default-login" || fail "90 exit (existing, after failure case)"
+rm "$T/pwfail"
 
 # index.html
 html=$(cat "$F/www/index.html")
