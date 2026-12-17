@@ -262,7 +262,7 @@ Root keeps OpenWrt's default (no password) until Set Up. LAN `192.168.1.1`.
   pin, because naoki66's tree sits on kernel 6.18.66 with modified upstream
   patches. Now carried: the naoki66 patches that apply unchanged, YYH2913's
   open PCS PRs #27409–#27412 in place of naoki66's 620/628/629/9999-45,
-  hand-rebased 204, 630 and 9999-44, and open PRs #27037, #27056, #26929,
+  hand-rebased 204, 630 and 9999-44, and open PRs #27037, #27056,
   #27305, #27405 as tree patches. Dropped: PON and PPE-offload series (NAT
   offload runs on the CPU), 265 (upstream has it), 920-17 and 990-02 (need
   dropped patches). The list and reasons are in `docs/kernel-patches.md`.
