@@ -14,7 +14,7 @@ The image includes Tailscale, cake/SQM (`kmod-ifb`, `kmod-sched-cake`, `sqm-scri
 
 ## Getting the image
 
-Build it yourself (below), or download it from this repo: the `firmware` artifact of a build on `main`, or the assets of a `v*` release. Both hold `openwrt-airoha-an7581-gemtek_xr1710g-ubi-squashfs-sysupgrade.itb`, its `openwrt-airoha-an7581-gemtek_xr1710g-ubi.manifest` and `sha256sums`. Check it with `sha256sum -c sha256sums` (add `--ignore-missing` if you only downloaded some files).
+Build it yourself (below), or download it from this repo: the `firmware` artifact of a build on `main`, or the assets of a `v*` release. Both hold `openwrt-airoha-an7581-gemtek_xr1710g-ubi-squashfs-sysupgrade.itb`, its `openwrt-airoha-an7581-gemtek_xr1710g-ubi.manifest` and `sha256sums`. Check it with `sha256sum -c --ignore-missing sha256sums` (the sums file lists more files than are published). The `*.buildinfo` files record what the build used.
 
 naoki66's full-NAND image has a similar `gemtek_xr1710g-ubi` name. Ours is the one from this repo with a `sha256sums` next to it; do not use files from naoki66's releases here.
 
@@ -23,6 +23,8 @@ naoki66's full-NAND image has a similar `gemtek_xr1710g-ubi` name. Ours is the o
 This image uses the http-uboot chainloader layout (`UBI 2.0`). The chainloader is never written by this project, so a bad image can always be recovered from its recovery page.
 
 **First flash, or recovery:** with [YYH2913/http-uboot](https://github.com/YYH2913/http-uboot) installed, open its recovery page (`http://192.168.255.1`, PC on the 10GbE port, hold reset at power-on). Choose target `firmware`, layout `UBI 2.0`, upload the `sysupgrade.itb`. If you pick the wrong layout the router hangs at `Waiting for root device /dev/fit0`; flash again with `UBI 2.0`. The recovery page exists only once http-uboot is installed. Back up NAND first (http-uboot has a backup page).
+
+**After flashing, check the factory volume** (carried upstream PR #27056 builds it from the vendor calibration data): `ubinfo -a` shows a `factory` volume, the WAN/LAN MACs match the label and Wi-Fi looks right. If a step of that first boot failed, the volume may be missing; the next sysupgrade rebuilds it.
 
 **From stock firmware:** install a chainloader first ([http-uboot](https://github.com/YYH2913/http-uboot) or the one in [naoki66's repo](https://github.com/naoki66/ImmortalWrt-for-Gemtek-brightspeed)), following their READMEs, then flash as above.
 
