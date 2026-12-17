@@ -19,8 +19,20 @@ assert_contains "$out" "line 79" "tail kept"
 case "$out" in *"line 20"*) fail "tail should be 50 lines";; esac
 
 mkdir "$T/k"; echo build > "$T/k/failed-stage"
-printf 'x\nHunk #2 FAILED at 40.\nPatch 920-foo.patch does not apply (enforce with -f)\n' > "$T/k/build.log"
-out=$(bash "$S" "$T/k" abc1234); assert_contains "$out" "does not apply" "kernel patch hint"
+# Shape of `make V=s` output when scripts/patch-kernel.sh hits a bad patch (pinned include/ + scripts/).
+cat > "$T/k/build.log" <<'L'
+make[3]: Entering directory '/work/openwrt/target/linux'
+Applying /work/openwrt/target/linux/airoha/patches-6.18/621-pr27409-npu-fix.patch using plaintext:
+patching file drivers/net/ethernet/airoha/airoha_eth.c
+Hunk #1 FAILED at 120.
+1 out of 1 hunk FAILED -- saving rejects to file drivers/net/ethernet/airoha/airoha_eth.c.rej
+Patch failed!  Please fix /work/openwrt/target/linux/airoha/patches-6.18/621-pr27409-npu-fix.patch!
+make[3]: *** [Makefile:123: /work/openwrt/build_dir/target-aarch64/linux-airoha_an7581/linux-6.18/.patched] Error 1
+L
+out=$(bash "$S" "$T/k" abc1234)
+assert_contains "$out" "A carried patch no longer applies" "patch section"
+assert_contains "$out" "Patch failed!  Please fix" "capital-P patch-kernel line"
+assert_contains "$out" "carried patch matches upstream PR #27409" "pr number from path"
 mkdir "$T/x"; echo "../../etc/passwd" > "$T/x/failed-stage"
 out=$(bash "$S" "$T/x" abc1234); assert_contains "$out" "unrecognised stage" "bad stage"
 case "$out" in *root:*) fail "read outside status dir";; esac

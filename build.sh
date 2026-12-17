@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")" && pwd)
-KEYS="OPENWRT_URL OPENWRT_SHA NAOKI66_URL NAOKI66_SHA NETUI_URL NETUI_TAG AIROHA_APP_URL AIROHA_APP_SHA"
+KEYS="OPENWRT_URL OPENWRT_SHA NAOKI66_URL NAOKI66_SHA NETUI_URL NETUI_TAG AIROHA_APP_URL AIROHA_APP_SHA FEED_PACKAGES_SHA FEED_LUCI_SHA FEED_ROUTING_SHA FEED_TELEPHONY_SHA FEED_VIDEO_SHA"
 
 # Lock file provides defaults; environment overrides win.
 for k in $KEYS; do
@@ -62,7 +62,18 @@ feeds() {
   cp "$REPO/feeds/netui/netui/Makefile" "$work/netui-feed/netui/"
   ln -s "$NETUI_SRC/openwrt/files" "$work/netui-feed/netui/files"
   ln -s "$NETUI_SRC/openwrt/agent" "$work/netui-feed/netui/agent"
-  { cat "$tree/feeds.conf.default"
+  { local line var sha
+    while IFS= read -r line; do
+      # shellcheck disable=SC2086 # word-split on purpose: kind name url
+      set -- $line
+      if [ "${1:-}" = src-git ]; then
+        var=FEED_$(echo "$2" | tr a-z A-Z)_SHA; sha=${!var:-}
+        [ -n "$sha" ] || { echo "no pin for feed $2: set $var in upstream.lock" >&2; exit 1; }
+        echo "src-git $2 ${3%%;*}^$sha"
+      else
+        echo "$line"
+      fi
+    done < "$tree/feeds.conf.default"
     echo "src-link netui $work/netui-feed"
     echo "src-git airoha $AIROHA_APP_URL^$AIROHA_APP_SHA"
   } > "$tree/feeds.conf"
@@ -86,7 +97,8 @@ build() {
   local tree=$work/openwrt
   [ -d "$tree" ] || { echo "run prepare and config first: $tree not found" >&2; exit 1; }
   # NETUI_SRC/NETUI_VERSION are exported at dispatch for the feed Makefile.
-  (cd "$tree" && make -j"$(nproc)" world)
+  # Quiet make hides failing patches; on failure rerun at -j1 V=s so the log shows why.
+  (cd "$tree" && { make -j"$(nproc)" world || { make -j1 V=s world; exit 1; }; })
   local dtb
   dtb=$(find "$tree"/build_dir/target-*/linux-airoha_an7581 -name image-an7581-gemtek_xr1710g-ubi.dtb | head -n1)
   [ -n "$dtb" ] || { echo "dtb not found: image-an7581-gemtek_xr1710g-ubi.dtb" >&2; exit 1; }

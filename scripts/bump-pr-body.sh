@@ -21,7 +21,7 @@ body() {
   [ -f "$log" ] || log=/dev/null
   echo "**Build failed at stage \`$stage\`.** Do not merge as is."
   echo
-  patches=$( { grep -o 'patch failed: .*' "$log" | head -n 5 || true; grep -E 'does not apply|Hunk #[0-9]+ FAILED' "$log" | head -n 5 || true; } | clean )
+  patches=$( { grep -o 'patch failed: .*' "$log" | head -n 5 || true; grep -E 'does not apply|Hunk #[0-9]+ FAILED|Patch failed!' "$log" | head -n 5 || true; } | clean )
   if [ -n "$patches" ]; then
     echo "A carried patch no longer applies:"
     echo '```'; echo "$patches"; echo '```'
