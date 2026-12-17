@@ -7,6 +7,10 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 U=$T/up; mkdir -p "$U/target"
 git -C "$U" init -q; git -C "$U" config uploadpack.allowFilter true; git -C "$U" config uploadpack.allowAnySHA1InWant true
 echo r > "$U/README"; echo hello > "$U/target/x.txt"
+# stub feeds script: records its args; feeds.conf.default as upstream ships it
+mkdir -p "$U/scripts"
+printf '#!/bin/sh\necho "$*" >> "$FEEDS_LOG"\n' > "$U/scripts/feeds"; chmod +x "$U/scripts/feeds"
+printf 'src-git packages https://example.invalid/packages.git\nsrc-git luci https://example.invalid/luci.git\n#src-git targets https://example.invalid/t.git\n' > "$U/feeds.conf.default"
 git -C "$U" add -A
 git -C "$U" -c user.name=t -c user.email=t@t commit -qm init
 SHA=$(git -C "$U" rev-parse HEAD)
@@ -23,9 +27,33 @@ cat > "$TP/a.patch" <<'P'
 +world
 P
 
+N=$T/netui; mkdir -p "$N/openwrt/files" "$N/openwrt/agent"
+echo 'include stub' > "$N/openwrt/Makefile"; echo f > "$N/openwrt/files/f"; echo a > "$N/openwrt/agent/a"
+git -C "$N" init -q; git -C "$N" add -A
+git -C "$N" -c user.name=t -c user.email=t@t commit -qm init; git -C "$N" tag v9.9.9
+
+export FEEDS_LOG=$T/feeds.log NETUI_URL=file://$N NETUI_TAG=v9.9.9 AIROHA_APP_URL=file:///airoha.git AIROHA_APP_SHA=abc123
+export NETUI_BUILD_CMD='mkdir -p dist && echo hi > dist/index.html'
 export OPENWRT_URL=file://$U OPENWRT_SHA=$SHA OVERLAY_DIR=$OV FILES_DIR=$FL TREE_PATCHES_DIR=$TP
 W=$T/work
 "$HERE/../build.sh" prepare "$W"
+# feeds step
+[ -f "$W/netui-src/dist/index.html" ] || fail "netui dist not built"
+FC=$(cat "$W/openwrt/feeds.conf")
+assert_contains "$FC" "src-git packages" "feeds.conf keeps defaults"
+assert_contains "$FC" "src-link netui " "netui feed"
+assert_contains "$FC" "src-git airoha file:///airoha.git^abc123" "airoha feed pinned"
+assert_contains "$FC" "#src-git targets" "comments kept"
+[ -f "$W/netui-feed/netui/Makefile" ] || fail "netui wrapper missing"
+[ -f "$W/netui-feed/netui/files/f" ] || fail "netui files not linked"
+[ -f "$W/netui-feed/netui/agent/a" ] || fail "netui agent not linked"
+grep -q 'NETUI_SRC' "$W/netui-feed/netui/Makefile" || fail "wrapper must use NETUI_SRC"
+LOG=$(cat "$FEEDS_LOG")
+assert_contains "$LOG" "update -a" "feeds update"
+assert_contains "$LOG" "install -a -p packages" "install packages feed"
+assert_contains "$LOG" "install -a -p netui" "install netui feed"
+assert_contains "$LOG" "install -p airoha luci-app-airoha-fancontrol" "airoha single pkg"
+case "$LOG" in *"-a -p airoha"*) fail "airoha must not be installed with -a";; esac
 [ -f "$W/openwrt/new/file.txt" ] || fail "overlay file missing"
 [ -f "$W/openwrt/keep/x.patch" ] || fail "overlay .patch not copied"
 [ -f "$W/openwrt/files/etc/uci-defaults/90-x" ] || fail "files/ not copied to openwrt/files"

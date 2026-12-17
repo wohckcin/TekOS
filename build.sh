@@ -37,6 +37,37 @@ prepare() {
   while IFS= read -r p; do
     git -C "$tree" apply "$p" || { echo "patch failed: ${p#"$tpatches"/}" >&2; exit 1; }
   done < <(find "$tpatches" -name '*.patch' | LC_ALL=C sort)
+  feeds "$work" "$tree"
+}
+
+# Builds netui's dist, wires the netui + airoha feeds, and installs feed packages
+# so `config`'s make defconfig sees them.
+feeds() {
+  local work=$1 tree=$2 f
+  if [ -d "$NETUI_SRC/.git" ]; then
+    git -C "$NETUI_SRC" fetch -q --tags origin
+    git -C "$NETUI_SRC" clean -fdxq
+  else
+    git clone -q "$NETUI_URL" "$NETUI_SRC"
+  fi
+  git -C "$NETUI_SRC" checkout -q -f "$NETUI_TAG"
+  (cd "$NETUI_SRC" && eval "${NETUI_BUILD_CMD:-npm ci && npm run build}")
+  # Upstream Makefile uses ./files and ./agent relative to the package dir.
+  rm -rf "$work/netui-feed"
+  mkdir -p "$work/netui-feed/netui"
+  cp "$REPO/feeds/netui/netui/Makefile" "$work/netui-feed/netui/"
+  ln -s "$NETUI_SRC/openwrt/files" "$work/netui-feed/netui/files"
+  ln -s "$NETUI_SRC/openwrt/agent" "$work/netui-feed/netui/agent"
+  { cat "$tree/feeds.conf.default"
+    echo "src-link netui $work/netui-feed"
+    echo "src-git airoha $AIROHA_APP_URL^$AIROHA_APP_SHA"
+  } > "$tree/feeds.conf"
+  (cd "$tree" && ./scripts/feeds update -a)
+  # Install -a per default feed + netui; airoha gets one package only.
+  for f in $(awk '/^src-/{print $2}' "$tree/feeds.conf.default") netui; do
+    (cd "$tree" && ./scripts/feeds install -a -p "$f")
+  done
+  (cd "$tree" && ./scripts/feeds install -p airoha luci-app-airoha-fancontrol)
 }
 
 config() {
@@ -50,7 +81,7 @@ build() {
   local work=$1
   local tree=$work/openwrt
   [ -d "$tree" ] || { echo "run prepare and config first: $tree not found" >&2; exit 1; }
-  # Later stages needing env (e.g. NETUI_SRC) get wired in here, before make.
+  # NETUI_SRC/NETUI_VERSION are exported at dispatch for the feed Makefile.
   (cd "$tree" && make -j"$(nproc)" world)
   local dtb
   dtb=$(find "$tree"/build_dir/target-*/linux-airoha_an7581 -name image-an7581-gemtek_xr1710g-ubi.dtb | head -n1)
@@ -59,6 +90,12 @@ build() {
   mkdir -p "$work/out"
   cp -R "$tree"/bin/targets/airoha/an7581/. "$work/out/"
 }
+
+# Feed Makefile reads these in every stage (prepare, config, build).
+if [ -n "${2:-}" ]; then
+  mkdir -p "$2"
+  export NETUI_SRC="$(cd "$2" && pwd)/netui-src" NETUI_VERSION="${NETUI_TAG#v}"
+fi
 
 case "${1:-}" in
   prepare) [ -n "${2:-}" ] || { echo "usage: build.sh prepare <WORK>" >&2; exit 2; }; prepare "$2" ;;
