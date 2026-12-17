@@ -1,0 +1,8 @@
+OPENWRT_URL=https://github.com/openwrt/openwrt
+OPENWRT_SHA=3bff3809f0dfe21d480188157b0b9213deff0799
+NAOKI66_URL=https://github.com/naoki66/ImmortalWrt-for-Gemtek-brightspeed
+NAOKI66_SHA=995de509c3cfe00c4880a7761b88cb1d964c8dbd
+NETUI_URL=https://github.com/msjonker/netui
+NETUI_TAG=v0.7.0
+AIROHA_APP_URL=https://github.com/naoki66/luci-app-airoha
+AIROHA_APP_SHA=9263b4a64c5a76e51e9cafc88b5df432feec5ed4

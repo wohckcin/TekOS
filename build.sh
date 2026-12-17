@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO=$(cd "$(dirname "$0")" && pwd)
+KEYS="OPENWRT_URL OPENWRT_SHA NAOKI66_URL NAOKI66_SHA NETUI_URL NETUI_TAG AIROHA_APP_URL AIROHA_APP_SHA"
+
+# Lock file provides defaults; environment overrides win.
+for k in $KEYS; do
+  if [ -n "${!k+x}" ]; then eval "ovr_$k=\${$k}"; fi
+done
+. "$REPO/upstream.lock"
+for k in $KEYS; do
+  if [ -n "$(eval "echo \${ovr_$k+x}")" ]; then eval "$k=\$ovr_$k"; fi
+done
+
+prepare() {
+  local work=$1
+  local overlay=${OVERLAY_DIR:-$REPO/overlay}
+  local tpatches=${TREE_PATCHES_DIR:-$REPO/tree-patches}
+  local tree=$work/openwrt
+  mkdir -p "$work"
+  if [ -d "$tree/.git" ]; then
+    git -C "$tree" reset --hard -q
+    git -C "$tree" clean -fdxq -e dl -e feeds -e staging_dir -e build_dir
+  else
+    git clone -q --filter=blob:none "$OPENWRT_URL" "$tree"
+  fi
+  git -C "$tree" checkout -q --detach "$OPENWRT_SHA"
+  rsync -a "$overlay"/ "$tree"/
+  local p
+  while IFS= read -r p; do
+    git -C "$tree" apply "$p" || { echo "patch failed: ${p#"$tpatches"/}" >&2; exit 1; }
+  done < <(find "$tpatches" -name '*.patch' | sort)
+}
+
+case "${1:-}" in
+  prepare) [ -n "${2:-}" ] || { echo "usage: build.sh prepare <WORK>" >&2; exit 2; }; prepare "$2" ;;
+  *) echo "usage: build.sh prepare <WORK>" >&2; exit 2 ;;
+esac
