@@ -257,9 +257,10 @@ Root keeps OpenWrt's default (no password) until Set Up. LAN `192.168.1.1`.
 
 ## Left to the builder
 
-- **Which naoki66 kernel patches to carry.** Start from the XR1710G-relevant
-  group above, drop any upstream already has (same subject or merged
-  equivalent), and confirm the router boots with 10G ports, PCIe (Wi-Fi) and
+- **Which naoki66 kernel patches to carry.** Owner confirmed (2026-12-17):
+  carry the XR1710G-relevant group above, drop PON/xPON, EN7581 parallel
+  NAND, AN7583 and USB PHY. Sorted by file name that is 47 carried, 13
+  dropped (exact lists in the plan, Task 7). Confirm the router boots with 10G ports, PCIe (Wi-Fi) and
   NPU up. Record the naoki66 commit the patches came from in
   `upstream.lock`.
 - **Upstream's `chainload-uboot.itb` artifact** is not used or shipped as an
