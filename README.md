@@ -1,6 +1,6 @@
 # tekos
 
-Upstream [OpenWrt](https://github.com/openwrt/openwrt) for the Gemtek/Brightspeed XR1710G, with [netui](https://github.com/msjonker/netui) as the admin console. This repo is a thin build: pins in `upstream.lock`, a seed config, a few tree patches, and first-boot scripts. Kernel patches and the open upstream PRs we carry are listed in [docs/kernel-patches.md](docs/kernel-patches.md).
+Upstream [OpenWrt](https://github.com/openwrt/openwrt) for the Gemtek/Brightspeed XR1710G, with [netui](https://github.com/msjonker/netui) as the admin console. This repo is a thin build: pins in `upstream.lock`, a seed config, tree patches (`tree-patches/`) and an overlay, and first-boot scripts. Kernel patches and the open upstream PRs we carry are listed in [docs/kernel-patches.md](docs/kernel-patches.md).
 
 The image includes Tailscale, cake/SQM (`kmod-ifb`, `kmod-sched-cake`, `sqm-scripts`) and the other add-ons in `seed.config`. They are packaged in the image; the features that use them stay off until you turn them on in netui. Settings, System, Add-ons lists what is installed (menu path from the netui v0.7.0 user guide). Fan control is [luci-app-airoha-fancontrol](https://github.com/naoki66/luci-app-airoha): `/etc/init.d/fan` replaces `airoha_fan`, and a first-boot script disables `airoha_fan` so the two do not fight.
 
@@ -8,7 +8,7 @@ The image includes Tailscale, cake/SQM (`kmod-ifb`, `kmod-sched-cake`, `sqm-scri
 
 - `http://192.168.1.1` redirects to netui. LuCI is still at `/cgi-bin/luci`.
 - First boot creates the netui user `netui` with password `12345678`. **This password is shared and public.** Anyone on your LAN can sign in with it.
-- Wi-Fi is off and the console is LAN-only until you run Set Up in netui. root has no password until Set Up.
+- Wi-Fi is off and the console is LAN-only (upstream OpenWrt's default firewall rejects input on WAN) until you run Set Up in netui. root has no password until Set Up.
 - Set Up turns Wi-Fi on and sets the root password, but it does not touch the netui password: netui keeps its own sign-in (netui v0.7.0 user guide). So change the netui password **before** Set Up, while Wi-Fi is still off: over the cable, `ssh root@192.168.1.1` and run `netui-passwd` (run it again any time to change it). Then run Set Up.
 - The default login is only created when none exists, so a sysupgrade that keeps settings keeps your password.
 
@@ -34,11 +34,11 @@ This image uses the http-uboot chainloader layout (`UBI 2.0`). The chainloader i
 
 ## Upgrading
 
-Only through netui: Settings, System, "Install It by Hand", and pick this project's `sysupgrade.itb`. There is no online update: `owut` and attended-sysupgrade are left out because they would install plain upstream without our kernel patches or add-ons.
+Normally through netui (Settings, System, "Install It by Hand", pick this project's `sysupgrade.itb`); `sysupgrade` on the router also works. There is no online update: `owut` and attended-sysupgrade are left out because they would install plain upstream without our kernel patches or add-ons.
 
 ## Building
 
-Linux only. Pins live in `upstream.lock`; environment variables of the same name override them.
+Linux x86_64 only (CI uses ubuntu-24.04), with Node 22 for netui and the packages `scripts/ci-setup.sh` installs. Pins live in `upstream.lock`; environment variables of the same name override them.
 
 ```sh
 ./build.sh prepare <WORK>   # clone upstream, apply overlay, patches, files, feeds
