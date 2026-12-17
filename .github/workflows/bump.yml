@@ -1,0 +1,62 @@
+name: bump-openwrt
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write # pushes bot/bump-openwrt only, never main
+  pull-requests: write
+concurrency: bump-openwrt
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      WORK: ${{ github.workspace }}/../work
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: sha
+        run: |
+          . ./upstream.lock
+          new=$(git ls-remote "$OPENWRT_URL" refs/heads/main | cut -f1)
+          [ "${#new}" = 40 ] || { echo "bad ls-remote result: '$new'" >&2; exit 1; }
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          if [ "$new" != "$OPENWRT_SHA" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.sha.outputs.changed == 'true'
+        run: bash scripts/bump-upstream.sh "${{ steps.sha.outputs.new }}"
+      - if: steps.sha.outputs.changed == 'true'
+        run: bash scripts/ci-setup.sh
+      - if: steps.sha.outputs.changed == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: steps.sha.outputs.changed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../work/openwrt/dl
+          key: dl-${{ hashFiles('upstream.lock') }}
+          restore-keys: dl-
+      - name: Build
+        if: steps.sha.outputs.changed == 'true'
+        continue-on-error: true
+        run: bash scripts/ci-stages.sh "$WORK" "$RUNNER_TEMP/status"
+      - name: Open or update PR
+        if: steps.sha.outputs.changed == 'true'
+        run: |
+          short=$(echo "${{ steps.sha.outputs.new }}" | cut -c1-9)
+          mkdir -p "$RUNNER_TEMP/status"
+          bash scripts/bump-pr-body.sh "$RUNNER_TEMP/status" "$short" > "$RUNNER_TEMP/body.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B bot/bump-openwrt
+          git commit -am "build: bump openwrt to $short"
+          git push --force origin bot/bump-openwrt
+          title="build: bump openwrt to $short"
+          if [ -n "$(gh pr list --head bot/bump-openwrt --state open --json number -q '.[0].number')" ]; then
+            gh pr edit bot/bump-openwrt --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head bot/bump-openwrt --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
