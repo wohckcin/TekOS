@@ -2,7 +2,7 @@
 
 Upstream [OpenWrt](https://github.com/openwrt/openwrt) for the Gemtek/Brightspeed XR1710G, with [netui](https://github.com/msjonker/netui) as the admin console. This repo is a thin build: pins in `upstream.lock`, a seed config, tree patches (`tree-patches/`) and an overlay, and first-boot scripts. Kernel patches and the open upstream PRs we carry are listed in [docs/kernel-patches.md](docs/kernel-patches.md).
 
-The image includes Tailscale, cake/SQM (`kmod-ifb`, `kmod-sched-cake`, `sqm-scripts`) and the other add-ons in `seed.config`. They are packaged in the image; the features that use them stay off until you turn them on in netui. Settings, System, Add-ons lists what is installed (menu path from the netui v0.7.0 user guide). Fan control is [luci-app-airoha-fancontrol](https://github.com/naoki66/luci-app-airoha): `/etc/init.d/fan` replaces `airoha_fan`, and a first-boot script disables `airoha_fan` so the two do not fight.
+The image includes Tailscale, cake/SQM (`kmod-ifb`, `kmod-sched-cake`, `sqm-scripts`) and the other add-ons in `seed.config`. They are packaged in the image. Tailscale's daemon runs from first boot but does nothing until you sign in; each feature is configured from netui. Settings, System, Add-ons lists what is installed (menu path from the netui v0.7.0 user guide). Fan control is [luci-app-airoha-fancontrol](https://github.com/naoki66/luci-app-airoha): `/etc/init.d/fan` replaces `airoha_fan`, and a first-boot script disables `airoha_fan` so the two do not fight.
 
 ## Defaults and security
 
@@ -14,7 +14,7 @@ The image includes Tailscale, cake/SQM (`kmod-ifb`, `kmod-sched-cake`, `sqm-scri
 
 ## Getting the image
 
-Build it yourself (below), or download it from this repo: the `firmware` artifact of a build on `main`, or the assets of a `v*` release. Both hold `openwrt-airoha-an7581-gemtek_xr1710g-ubi-squashfs-sysupgrade.itb`, its `.manifest` and `sha256sums`. Check it with `sha256sum -c sha256sums` (add `--ignore-missing` if you only downloaded some files).
+Build it yourself (below), or download it from this repo: the `firmware` artifact of a build on `main`, or the assets of a `v*` release. Both hold `openwrt-airoha-an7581-gemtek_xr1710g-ubi-squashfs-sysupgrade.itb`, its `openwrt-airoha-an7581-gemtek_xr1710g-ubi.manifest` and `sha256sums`. Check it with `sha256sum -c sha256sums` (add `--ignore-missing` if you only downloaded some files).
 
 naoki66's full-NAND image has a similar `gemtek_xr1710g-ubi` name. Ours is the one from this repo with a `sha256sums` next to it; do not use files from naoki66's releases here.
 
