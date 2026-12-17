@@ -6,14 +6,14 @@ Pin: OpenWrt `3bff3809f0dfe21d480188157b0b9213deff0799`. naoki66 source: `995de5
 Policy ("rebase core"): carry every naoki66 patch that applies cleanly on the pin, take the 10G PCS fixes from
 YYH2913's open upstream PRs (#27409 to #27412) where they cover naoki's code, and drop the PON and PPE-offload series.
 
-Verification (R3): all 42 patches apply with `patch -p1` (dry run, then real) on vanilla linux-6.18.68 after the
+Verification (R3): all 41 patches apply with `patch -p1` (dry run, then real) on vanilla linux-6.18.68 after the
 upstream generic backport, pending, hack and airoha patches: 0 rejects, no fuzz reported. BSD patch prints no offsets.
 The kernel compile is pending CI (Task 8).
 
 Sync: `scripts/sync-naoki66.sh` vendors only the 31 verbatim naoki66 files (explicit allowlist). The PR patches
 and the rebased patches are committed directly and are never overwritten by the sync.
 
-## Carried patches (42)
+## Carried patches (41)
 
 Source: N = naoki66 verbatim; N-rb = naoki66, rebased onto the pin; PR = YYH2913 open upstream PR, carried under its PR file name.
 
@@ -57,7 +57,6 @@ Source: N = naoki66 verbatim; N-rb = naoki66, rebased onto the pin; PR = YYH2913
 | 951-phy-airoha-preserve-pcie-mode-during-usb3-calibration | keep PCIe mode in USB3 calibration | N | n | |
 | 980-revert-fraglist-gro-by-default | revert fraglist GRO default | N | n | |
 | 990-01-smartrg-netfilter-nf_flow_table-invalidate-... | invalidate flows on FDB roaming | N | n | |
-| 990-02-netfilter-invalidate-flows-on-station-path-changes | invalidate flows on station path change | N | n | |
 | 9999-40-net-airoha-export-existing-hardware-ethtool-stats | GDM counters in ethtool -S | N | n | |
 | 9999-42-net-macvlan-add-ndo-fill-forward-path | macvlan ndo_fill_forward_path | N | n | |
 | 9999-44-net-airoha-npu-serialize-mailbox-completion | serialize NPU mailbox completion | N-rb | y (see below) | |
@@ -82,12 +81,24 @@ Rebase notes. Each rebased patch keeps its original header and adds a `[rebased 
 | 629 | USXGMII rate adaptation in get_state; needs a real re-port against the PR's restructured functions (more than a context rebase); functionality overlaps PR #27412 |
 | 9999-45 | relink part overlaps PR 627; calibration retry limit already in PR #27411; uncovered piece is one line (`phydev->master_slave_state = MASTER_SLAVE_STATE_UNKNOWN;` in `rtl826x_read_status`), not carried |
 | 920-17 | PPPoE header in PPE/WAN MTU; applies but does not compile, it uses `AIROHA_DEV_F_PON` defined only by dropped 922. A WAN-wide rebase would change its semantics |
+| 990-02 | uses `struct netevent_bridge_path` / `NETEVENT_BRIDGE_PATH_CHANGE`, defined only by naoki66's generic `pending-6.18/9998-net-notify-bridge-path-changes.patch` (not carried); its only emitter is the dropped 9999-46 |
 | 920-20, 922, 925 | PON series (dropped by owner decision) |
 | 9990, 9993, 9994, 9995, 9996, 9999-11, -12, -14, -15, -16, -17, -18, -41, -43, -46 | PPE-offload series (dropped by owner decision) |
 
 Dependency check (symbols defined by dropped patches against kept patches): the only dependency found was 920-17 on
 `AIROHA_DEV_F_PON` (dropped above), plus 9999-44 on 9996/9999-15 counters and debugfs (removed in the rebase).
 naoki66 airoha patches whose names match upstream's but differ in content are not overridden.
+
+Generic patches: naoki66's `target/linux/generic` (backport/pending/hack-6.18) has 26 patches absent from the pin
+(e.g. 675-01..07 bridge flow offload, 9998 bridge path notifier, 952 conntrack events, 9918/9990 eip93). Method: the
+symbols defined by each absent patch (added `#define`, struct/enum and function lines) were matched against the added
+lines of every carried patch, then each carried patch was grepped for the key symbols. Result: the only hit was 990-02
+(dropped above, 41 carried patches remain); no other carried patch uses a symbol from a patch we lack. This is a
+heuristic scan; the CI kernel compile is the real check.
+
+Same-named airoha patches whose naoki66 version differs from the pin's (310-09, 310-10, 203-01, 203-02, 605, 250-01):
+we keep upstream's (newer) versions and do not override them. Carried patches written against naoki66's older 310-09
+(608, 745, 630) are marked compile-check in CI; 630 was already context-rebased for the difference.
 
 ## Upstream PR mapping
 
@@ -104,5 +115,5 @@ The PRs are open and may change upstream; re-check them when bumping the pin.
 ## M1 hand-off checklist (owner, no flashing yet)
 
 1. CI (Task 8) builds the image for the XR1710G.
-2. Confirm all 42 kernel patches compile (R2: not verified locally).
+2. Confirm all 41 kernel patches compile (R2: not verified locally).
 3. Review the dropped table above, especially 629/9999-45 and 920-17, before relying on 10G or PPPoE offload.

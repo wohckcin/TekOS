@@ -45,7 +45,6 @@ KERNEL_PATCHES="
 951-phy-airoha-preserve-pcie-mode-during-usb3-calibration.patch
 980-revert-fraglist-gro-by-default.patch
 990-01-smartrg-netfilter-nf_flow_table-invalidate-flows-on-bridge-FDB-roaming.patch
-990-02-netfilter-invalidate-flows-on-station-path-changes.patch
 9999-40-net-airoha-export-existing-hardware-ethtool-stats.patch
 9999-42-net-macvlan-add-ndo-fill-forward-path.patch
 "
