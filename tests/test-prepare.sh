@@ -5,7 +5,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 U=$T/up; mkdir -p "$U/target"
-git -C "$U" init -q
+git -C "$U" init -q; git -C "$U" config uploadpack.allowFilter true; git -C "$U" config uploadpack.allowAnySHA1InWant true
 echo r > "$U/README"; echo hello > "$U/target/x.txt"
 git -C "$U" add -A
 git -C "$U" -c user.name=t -c user.email=t@t commit -qm init
@@ -22,7 +22,7 @@ cat > "$TP/a.patch" <<'P'
 +world
 P
 
-export OPENWRT_URL=$U OPENWRT_SHA=$SHA OVERLAY_DIR=$OV TREE_PATCHES_DIR=$TP
+export OPENWRT_URL=file://$U OPENWRT_SHA=$SHA OVERLAY_DIR=$OV TREE_PATCHES_DIR=$TP
 W=$T/work
 "$HERE/../build.sh" prepare "$W"
 [ -f "$W/openwrt/new/file.txt" ] || fail "overlay file missing"
@@ -43,4 +43,16 @@ P
 rc=0; err=$("$HERE/../build.sh" prepare "$W" 2>&1 >/dev/null) || rc=$?
 [ "$rc" -ne 0 ] || fail "expected non-zero exit"
 assert_contains "$err" "patch failed: b.patch" "stderr"
+# missing TREE_PATCHES_DIR / OVERLAY_DIR must fail
+rc=0; TREE_PATCHES_DIR=$T/nope "$HERE/../build.sh" prepare "$W" >/dev/null 2>&1 || rc=$?
+[ "$rc" -ne 0 ] || fail "missing TREE_PATCHES_DIR should fail"
+rc=0; OVERLAY_DIR=$T/nope "$HERE/../build.sh" prepare "$W" >/dev/null 2>&1 || rc=$?
+[ "$rc" -ne 0 ] || fail "missing OVERLAY_DIR should fail"
+
+# SHA bump after first prepare: new upstream commit must be fetched
+rm "$TP/b.patch"
+echo more > "$U/target/y.txt"; git -C "$U" add -A
+git -C "$U" -c user.name=t -c user.email=t@t commit -qm second
+OPENWRT_SHA=$(git -C "$U" rev-parse HEAD) "$HERE/../build.sh" prepare "$W"
+[ -f "$W/openwrt/target/y.txt" ] || fail "new SHA not checked out"
 echo "PASS test-prepare"

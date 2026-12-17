@@ -18,6 +18,8 @@ prepare() {
   local overlay=${OVERLAY_DIR:-$REPO/overlay}
   local tpatches=${TREE_PATCHES_DIR:-$REPO/tree-patches}
   local tree=$work/openwrt
+  [ -d "$overlay" ] || { echo "overlay dir not found: $overlay" >&2; exit 1; }
+  [ -d "$tpatches" ] || { echo "tree-patches dir not found: $tpatches" >&2; exit 1; }
   mkdir -p "$work"
   if [ -d "$tree/.git" ]; then
     git -C "$tree" reset --hard -q
@@ -25,12 +27,13 @@ prepare() {
   else
     git clone -q --filter=blob:none "$OPENWRT_URL" "$tree"
   fi
+  git -C "$tree" cat-file -e "$OPENWRT_SHA^{commit}" 2>/dev/null || git -C "$tree" fetch -q origin "$OPENWRT_SHA"
   git -C "$tree" checkout -q --detach "$OPENWRT_SHA"
   rsync -a "$overlay"/ "$tree"/
   local p
   while IFS= read -r p; do
     git -C "$tree" apply "$p" || { echo "patch failed: ${p#"$tpatches"/}" >&2; exit 1; }
-  done < <(find "$tpatches" -name '*.patch' | sort)
+  done < <(find "$tpatches" -name '*.patch' | LC_ALL=C sort)
 }
 
 case "${1:-}" in
