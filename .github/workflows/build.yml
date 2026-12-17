@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  # Read-only token (build job below), PR-scoped cache.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions: {}
 jobs:
@@ -42,6 +45,7 @@ jobs:
             ${{ github.workspace }}/../work/out/*sysupgrade.itb
             ${{ github.workspace }}/../work/out/sha256sums
             ${{ github.workspace }}/../work/out/*.manifest
+            ${{ github.workspace }}/../work/out/*.buildinfo
   # Write token lives only here; no build code runs.
   release:
     needs: build
