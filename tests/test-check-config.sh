@@ -27,9 +27,9 @@ sed 's/^CONFIG_PACKAGE_kmod-ifb=y$/CONFIG_PACKAGE_kmod-ifb2=y/' "$G" > "$T/c"
 run "$T/c"; assert_eq 1 "$rc" "prefix exit"
 
 # a base device package left selected (default y) must fail
-sed 's/^# CONFIG_PACKAGE_luci-i18n-base-zh-cn is not set$/CONFIG_PACKAGE_luci-i18n-base-zh-cn=y/' "$G" > "$T/c"
+sed 's/^# CONFIG_PACKAGE_luci-app-mlo is not set$/CONFIG_PACKAGE_luci-app-mlo=y/' "$G" > "$T/c"
 run "$T/c"; assert_eq 1 "$rc" "device extra exit"
-assert_contains "$out" "forbidden: CONFIG_PACKAGE_luci-i18n-base-zh-cn" "device extra msg"
+assert_contains "$out" "forbidden: CONFIG_PACKAGE_luci-app-mlo" "device extra msg"
 
 { cat "$G"; echo CONFIG_PACKAGE_owut=m; } > "$T/c"
 run "$T/c"; assert_eq 1 "$rc" "forbidden =m exit"

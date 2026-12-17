@@ -47,10 +47,13 @@ build with netui's full feature set available offline, plus Tailscale.
 - Anything from naoki66's tree that netui does not use: honk, Lucky,
   `luci-app-naoki66-overview`, PassWall,
   Chinese-ISP IPv6 tweaks.
-- The YYH2913 branch's extras for the board: zh-cn translations and the
-  first-boot switch of LuCI to Chinese, `luci-theme-glass`, `luci-app-mlo`,
+- The YYH2913 branch's extras for the board: the first-boot switch of LuCI
+  to Chinese, `luci-theme-glass`, `luci-app-mlo`,
   `luci-app-package-manager`, and debug tools (`tcpdump`, `iperf3`,
-  `mdio-tools`, `phytool`, `openssh-sftp-server`).
+  `mdio-tools`, `phytool`, `openssh-sftp-server`). Its zh-cn translations
+  for luci-base, firewall and the fan page stay (owner, 2026-12-18): LuCI
+  marks translations hidden, so `seed.config` cannot deselect them.
+  `luci-light` replaces `luci`, which hard-selects `luci-app-package-manager`.
 - OpenClash (raised and dropped by the owner).
 - The XG2010G, Nokia XG-040G and other AN7581 boards.
 - The full-NAND layout (naoki66's `gemtek_xr1710g-ubi`, compat 2.0, missing
