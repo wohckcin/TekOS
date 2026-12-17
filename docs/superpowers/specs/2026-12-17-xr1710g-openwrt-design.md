@@ -29,11 +29,17 @@ build with netui's full feature set available offline, plus Tailscale.
   packages. Kernel-module add-ons cannot be installed later from the online
   feeds, because those modules are built for upstream's kernel, not this one.
 - Browsing to the router opens netui.
+- Fan control in LuCI (owner request, added after approval): naoki66's
+  `luci-app-airoha-fancontrol` from `naoki66/luci-app-airoha`, pinned. Shows
+  temperature and fan RPM; modes auto (quiet / balanced / performance /
+  custom curve) or manual PWM. Its default "balanced" curve equals the vendor
+  curve upstream's `airoha_fan` already sets, so out-of-the-box behaviour is
+  unchanged. netui has no fan page; this one lives in LuCI.
 
 ## Non-goals
 
 - Anything from naoki66's tree that netui does not use: honk, Lucky,
-  `luci-app-naoki66-overview`, `luci-app-naoki66-fancontrol`, PassWall,
+  `luci-app-naoki66-overview`, PassWall,
   Chinese-ISP IPv6 tweaks.
 - OpenClash (raised and dropped by the owner).
 - The XG2010G, Nokia XG-040G and other AN7581 boards.
@@ -147,6 +153,7 @@ netui and its dependencies, plus every netui add-on:
 | Ad blocking | `adblock-fast` |
 | Guest portal | `opennds` |
 | Usage history | `nlbwmon` |
+| Fan control (LuCI, not netui) | `luci-app-airoha-fancontrol` (+`luci-compat`) |
 | Firmware updates | **not included**: `owut` and `luci-app-attendedsysupgrade` are removed (see below) |
 
 **Why no `owut` (designer's call, checked 2026-12-17):** OpenWrt snapshots
@@ -177,6 +184,10 @@ A `files/etc/uci-defaults/` script, run once:
 3. Wi-Fi stays off (OpenWrt default), so the public default password is only
    usable over a cable. netui's Set Up turns Wi-Fi on and sets the root
    password.
+4. If `/etc/init.d/fan` exists, disable `airoha_fan`. The fan package's own
+   postinst does this only on a live install, not in an image build; left
+   enabled, both run at `START=99` and the later one overwrites the curve the
+   owner chose.
 
 Root keeps OpenWrt's default (no password) until Set Up. LAN `192.168.1.1`.
 
