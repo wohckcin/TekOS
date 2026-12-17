@@ -1,8 +1,8 @@
 # tekos
 
-Upstream [OpenWrt](https://github.com/openwrt/openwrt) for the Gemtek/Brightspeed XR1710G, with [netui](https://github.com/msjonker/netui) as the admin console. This repo is a thin build: pins in `upstream.lock`, a seed config, tree patches (`tree-patches/`) and an overlay, and first-boot scripts. Kernel patches and the open upstream PRs we carry are listed in [docs/kernel-patches.md](docs/kernel-patches.md).
+OpenWrt for the Gemtek/Brightspeed XR1710G, built from [YYH2913's `xr1710g-6.18-integration` branch](https://github.com/YYH2913/openwrt/tree/xr1710g-6.18-integration) (upstream OpenWrt plus the XR1710G kernel, NPU and mt76 work), with [netui](https://github.com/msjonker/netui) as the admin console. This repo is a thin build: pins in `upstream.lock`, a seed config, a few tree patches (`tree-patches/`) and first-boot scripts. What we carry on top of the branch is listed in [docs/kernel-patches.md](docs/kernel-patches.md).
 
-The image includes Tailscale, cake/SQM (`kmod-ifb`, `kmod-sched-cake`, `sqm-scripts`) and the other add-ons in `seed.config`. They are packaged in the image. Tailscale's daemon runs from first boot but does nothing until you sign in; each feature is configured from netui. Settings, System, Add-ons lists what is installed (menu path from the netui v0.7.0 user guide). Fan control is [luci-app-airoha-fancontrol](https://github.com/naoki66/luci-app-airoha): `/etc/init.d/fan` replaces `airoha_fan`, and a first-boot script disables `airoha_fan` so the two do not fight.
+The image includes Tailscale, cake/SQM (`kmod-ifb`, `kmod-sched-cake`, `sqm-scripts`) and the other add-ons in `seed.config`. They are packaged in the image. Tailscale's daemon runs from first boot but does nothing until you sign in; each feature is configured from netui. Settings, System, Add-ons lists what is installed (menu path from the netui v0.7.0 user guide). Fan control is the branch's `luci-app-w1700k-fancontrol` (nct7802 sensor): its `/etc/init.d/fan` applies your LuCI setting at boot after the base's `airoha_fan` vendor curve, so your setting wins. The branch's extra device packages (Chinese translations, the glass theme, MLO and package-manager pages, tcpdump/iperf3/mdio-tools/phytool/sftp) are left out, and its first-boot switch of LuCI to Chinese is replaced with a no-op.
 
 ## Defaults and security
 
@@ -24,19 +24,21 @@ This image uses the http-uboot chainloader layout (`UBI 2.0`). The chainloader i
 
 **First flash, or recovery:** with [YYH2913/http-uboot](https://github.com/YYH2913/http-uboot) installed, open its recovery page (`http://192.168.255.1`, PC on the 10GbE port, hold reset at power-on). Choose target `firmware`, layout `UBI 2.0`, upload the `sysupgrade.itb`. If you pick the wrong layout the router hangs at `Waiting for root device /dev/fit0`; flash again with `UBI 2.0`. The recovery page exists only once http-uboot is installed. Back up NAND first (http-uboot has a backup page).
 
-**After flashing, check the factory volume** (carried upstream PR #27056 builds it from the vendor calibration data): `ubinfo -a` shows a `factory` volume, the WAN/LAN MACs match the label and Wi-Fi looks right. If a step of that first boot failed, the volume may be missing; the next sysupgrade rebuilds it.
+**After flashing, check the factory volume** (the base's sysupgrade builds it from the vendor calibration data): `ubinfo -a` shows a `factory` volume, the WAN/LAN MACs match the label and Wi-Fi looks right. If a step of that first boot failed, the volume may be missing; the next sysupgrade rebuilds it.
 
 **From stock firmware:** install a chainloader first ([http-uboot](https://github.com/YYH2913/http-uboot) or the one in [naoki66's repo](https://github.com/naoki66/ImmortalWrt-for-Gemtek-brightspeed)), following their READMEs, then flash as above.
 
-**From naoki66's chainloader-layout firmware** (the one that names the board `gemtek_xr1710g`, same layout as ours): sysupgrade with our image and do not keep settings, since its config may name packages that are not here.
+**From naoki66's chainloader-layout firmware** (the one that names the board `gemtek_xr1710g`, same layout as ours): its board name and compat version differ from ours, so use `sysupgrade -F -n <image>` (settings are not kept, which you want: its config may name packages that are not here) or the recovery page.
 
-**Never flash naoki66's full-NAND `gemtek_xr1710g-ubi` image on this firmware.** It has the same board name but compat version 2.0, and ours is 1.0, so sysupgrade refuses it. The same applies if you are on that full-NAND firmware and want to move to ours: sysupgrade refuses our image, so you must go through a chainloader: if http-uboot is already installed, use its recovery page; if not, follow "From stock firmware" above to install a chainloader first.
+**From an earlier tekos build** (compat version 1.0): the layout is the same, only the compat version moved to 2.0 with the YYH2913 base, so a normal sysupgrade refuses the new image. Use `sysupgrade -F -n <image>` (settings are not kept) or the recovery page.
+
+**Never flash naoki66's full-NAND `gemtek_xr1710g-ubi` image on this firmware.** It has the same board name and, like ours now, compat version 2.0, so **sysupgrade will not stop you**: check the `sha256sums` before every flash. To move from that full-NAND firmware to ours, go through a chainloader: if http-uboot is already installed, use its recovery page; if not, follow "From stock firmware" above to install a chainloader first.
 
 **Going back to naoki66's chainloader-layout firmware:** use the recovery page (upload its `sysupgrade.itb`), or `sysupgrade -F -n <image>` on the router.
 
 ## Upgrading
 
-Normally through netui (Settings, System, "Install It by Hand", pick this project's `sysupgrade.itb`); `sysupgrade` on the router also works. There is no online update: `owut` and attended-sysupgrade are left out because they would install plain upstream without our kernel patches or add-ons.
+Normally through netui (Settings, System, "Install It by Hand", pick this project's `sysupgrade.itb`); `sysupgrade` on the router also works. There is no online update: `owut` and attended-sysupgrade are left out because they would install plain upstream without the XR1710G base or our add-ons.
 
 ## Building
 
@@ -51,6 +53,6 @@ Linux x86_64 only (CI uses ubuntu-24.04), with the tools in `mise.toml` (`mise i
 
 Tests: `tests/test-*.sh`.
 
-## CI and the weekly bump
+## CI and updating the base
 
-See [docs/ci.md](docs/ci.md). A Monday workflow builds a newer upstream OpenWrt and opens a bump PR. The repo setting "Allow GitHub Actions to create and approve pull requests" must be on. That PR has no CI check; its body is the build report. Every merge needs a test boot on the router before you trust it.
+See [docs/ci.md](docs/ci.md). There is no automatic update: to move to a newer commit of the YYH2913 branch, change `OPENWRT_SHA` in `upstream.lock` and let CI build it. Every change of pin needs a test boot on the router before you trust it.

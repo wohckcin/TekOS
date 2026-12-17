@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")" && pwd)
-KEYS="OPENWRT_URL OPENWRT_SHA NAOKI66_URL NAOKI66_SHA NETUI_URL NETUI_TAG AIROHA_APP_URL AIROHA_APP_SHA FEED_PACKAGES_SHA FEED_LUCI_SHA FEED_ROUTING_SHA FEED_TELEPHONY_SHA FEED_VIDEO_SHA"
+KEYS="OPENWRT_URL OPENWRT_SHA NETUI_URL NETUI_TAG FEED_PACKAGES_SHA FEED_LUCI_SHA FEED_ROUTING_SHA FEED_TELEPHONY_SHA FEED_VIDEO_SHA"
 
 # Lock file provides defaults; environment overrides win.
 for k in $KEYS; do
@@ -44,7 +44,7 @@ prepare() {
   feeds "$work" "$tree"
 }
 
-# Builds netui's dist, wires the netui + airoha feeds, and installs feed packages
+# Builds netui's dist, wires the netui feed, and installs feed packages
 # so `config`'s make defconfig sees them.
 feeds() {
   local work=$1 tree=$2 f
@@ -75,14 +75,11 @@ feeds() {
       fi
     done < "$tree/feeds.conf.default"
     echo "src-link netui $work/netui-feed"
-    echo "src-git airoha $AIROHA_APP_URL^$AIROHA_APP_SHA"
   } > "$tree/feeds.conf"
   (cd "$tree" && ./scripts/feeds update -a)
-  # Install -a per default feed + netui; airoha gets one package only.
   for f in $(awk '/^src-/{print $2}' "$tree/feeds.conf.default") netui; do
     (cd "$tree" && ./scripts/feeds install -a -p "$f")
   done
-  (cd "$tree" && ./scripts/feeds install -p airoha luci-app-airoha-fancontrol)
 }
 
 config() {

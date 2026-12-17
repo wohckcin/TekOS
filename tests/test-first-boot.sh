@@ -5,7 +5,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 F=$HERE/../files
 
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-mkdir -p "$T/bin" "$T/initd"
+mkdir -p "$T/bin"
 # stub uci: `uci -q get rpcd.netui` prints "login" iff $T/state exists
 cat > "$T/bin/uci" <<S
 #!/bin/sh
@@ -19,7 +19,7 @@ cat > "$T/pw.stdin"
 [ ! -f "$T/pwfail" ] || exit 1
 S
 chmod +x "$T/bin/"*
-run() { PATH="$T/bin:$PATH" INITD="$T/initd" sh "$1"; }
+run() { PATH="$T/bin:$PATH" sh "$1"; }
 
 # 90: fresh device
 run "$F/etc/uci-defaults/90-netui-default-login" || fail "90 exit (fresh)"
@@ -43,16 +43,4 @@ rm "$T/pwfail"
 html=$(cat "$F/www/index.html")
 assert_contains "$html" "/netui/" "index.html"
 assert_contains "$html" "/cgi-bin/luci" "index.html"
-
-# 91: fan service
-cat > "$T/initd/airoha_fan" <<S
-#!/bin/sh
-echo "\$@" >> "$T/fan.calls"
-S
-chmod +x "$T/initd/airoha_fan"
-run "$F/etc/uci-defaults/91-fan-service" || fail "91 exit (no fan)"
-[ ! -e "$T/fan.calls" ] || fail "airoha_fan called without fan service"
-printf '#!/bin/sh\n' > "$T/initd/fan"; chmod +x "$T/initd/fan"
-run "$F/etc/uci-defaults/91-fan-service" || fail "91 exit (fan)"
-assert_eq disable "$(cat "$T/fan.calls")" "airoha_fan args"
 echo "PASS test-first-boot"

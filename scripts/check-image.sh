@@ -11,18 +11,21 @@ itb=$(one "$bin/*gemtek_xr1710g-ubi*sysupgrade.itb")
 if [ -z "$itb" ]; then err "sysupgrade.itb not found in $bin"; else
   # fwtool appends the metadata JSON (starts {"metadata_version":...) to the image.
   meta=$(LC_ALL=C tr -d ' \n' < "$itb" | LC_ALL=C grep -a -o '{[[:print:]]*"metadata_version"[[:print:]]*' | tail -n1 || true)
-  case "$meta" in *'"supported_devices":["gemtek,xr1710g-ubi","gemtek,xr1710g"]'*) ;; *) err "supported_devices wrong or missing in image metadata: ${meta:-none}";; esac
-  case "$meta" in *'"compat_version":"1.0"'*) ;; *) err "compat_version is not 1.0: ${meta:-none}";; esac
+  devs=$(echo "$meta" | grep -o '"supported_devices":\[[^]]*\]' || true)
+  case "$devs" in *'"gemtek,xr1710g-ubi"'*) ;; *) err "supported_devices lacks gemtek,xr1710g-ubi in image metadata: ${meta:-none}";; esac
+  # 2.0 comes from the YYH2913 branch (XR1710G BMT/BBT guard); a change means the base moved.
+  case "$meta" in *'"compat_version":"2.0"'*) ;; *) err "compat_version is not 2.0: ${meta:-none}";; esac
 fi
 
 man=$(one "$bin/*gemtek_xr1710g-ubi*.manifest")
 if [ -z "$man" ]; then err "manifest not found in $bin"; else
-  for p in netui luci-app-airoha-fancontrol kmod-ifb tailscale; do
+  for p in netui luci-app-w1700k-fancontrol airoha-en7581-mt7996-npu-firmware kmod-ifb tailscale; do
     grep "^$p - " "$man" >/dev/null || err "package missing from image manifest: $p"
   done
 fi
 
-if ! cat "$tree"/build_dir/target-*/root-airoha/etc/modules.d/* 2>/dev/null | grep '^mt7996e .*npu_single_hif=0' >/dev/null; then
-  err "npu_single_hif=0 not set for mt7996e in modules.d"
+# The base ships a first-boot script that switches LuCI to Chinese; files/ neutralises it.
+if grep -l 'luci.main.lang' "$tree"/build_dir/target-*/root-airoha/etc/uci-defaults/* 2>/dev/null; then
+  err "a uci-defaults script still sets luci.main.lang"
 fi
 exit $bad

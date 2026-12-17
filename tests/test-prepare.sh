@@ -32,7 +32,7 @@ printf '%s\n' 'include stub' '$(eval $(call BuildPackage,netui))' > "$N/openwrt/
 git -C "$N" init -q; git -C "$N" add -A
 git -C "$N" -c user.name=t -c user.email=t@t commit -qm init; git -C "$N" tag v9.9.9
 
-export FEEDS_LOG=$T/feeds.log NETUI_URL=file://$N NETUI_TAG=v9.9.9 AIROHA_APP_URL=file:///airoha.git AIROHA_APP_SHA=abc123 FEED_PACKAGES_SHA=aaa111 FEED_LUCI_SHA=bbb222
+export FEEDS_LOG=$T/feeds.log NETUI_URL=file://$N NETUI_TAG=v9.9.9 FEED_PACKAGES_SHA=aaa111 FEED_LUCI_SHA=bbb222
 export NETUI_BUILD_CMD='mkdir -p dist && echo hi > dist/index.html'
 export OPENWRT_URL=file://$U OPENWRT_SHA=$SHA OVERLAY_DIR=$OV FILES_DIR=$FL TREE_PATCHES_DIR=$TP
 W=$T/work
@@ -46,7 +46,7 @@ rc=0; err=$(FEED_LUCI_SHA='' "$HERE/../build.sh" prepare "$W" 2>&1 >/dev/null) |
 [ "$rc" -ne 0 ] || fail "missing feed pin must fail"
 assert_contains "$err" "FEED_LUCI_SHA" "missing pin named"
 assert_contains "$FC" "src-link netui " "netui feed"
-assert_contains "$FC" "src-git airoha file:///airoha.git^abc123" "airoha feed pinned"
+case "$FC" in *airoha*) fail "airoha feed must be gone";; esac
 assert_contains "$FC" "#src-git targets" "comments kept"
 [ -f "$W/netui-feed/netui/Makefile" ] || fail "netui feed Makefile missing"
 [ -f "$W/netui-feed/netui/files/f" ] || fail "netui files not linked"
@@ -57,8 +57,6 @@ LOG=$(cat "$FEEDS_LOG")
 assert_contains "$LOG" "update -a" "feeds update"
 assert_contains "$LOG" "install -a -p packages" "install packages feed"
 assert_contains "$LOG" "install -a -p netui" "install netui feed"
-assert_contains "$LOG" "install -p airoha luci-app-airoha-fancontrol" "airoha single pkg"
-case "$LOG" in *"-a -p airoha"*) fail "airoha must not be installed with -a";; esac
 (cd "$T" && "$HERE/../build.sh" prepare relwork)
 RL=$(grep '^src-link netui ' "$T/relwork/openwrt/feeds.conf")
 case "$RL" in "src-link netui /"*) ;; *) fail "relative WORK: src-link not absolute: $RL";; esac
