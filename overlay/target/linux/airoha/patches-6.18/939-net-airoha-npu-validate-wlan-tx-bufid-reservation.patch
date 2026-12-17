@@ -15,14 +15,14 @@ instead of handing an undersized region to firmware.
 Signed-off-by: Yanghan Ye <yyh94306@gmail.com>
 --- a/drivers/net/ethernet/airoha/airoha_npu.c
 +++ b/drivers/net/ethernet/airoha/airoha_npu.c
-@@ -29,6 +29,7 @@
+@@ -23,6 +23,7 @@
  #define NPU_AN7583_FIRMWARE_RV32		"airoha/an7583_npu_rv32.bin"
  #define NPU_EN7581_FIRMWARE_RV32_MAX_SIZE	0x200000
  #define NPU_EN7581_FIRMWARE_DATA_MAX_SIZE	0x10000
 +#define NPU_EN7581_7996_TX_BUFID_MIN_SIZE	0xe000
  #define NPU_DUMP_SIZE				512
- #define NPU_MBOX_SIZE				SZ_4K
- #define NPU_DMA_ADDR_MAX			0xbfffffffULL
+ /*
+  * Mailbox DMA payload size. Covers sizeof(struct ppe_mbox_data) (28) and
 @@ -940,12 +941,45 @@ airoha_npu_wlan_set_reserved_memory(stru
  					sizeof(val), GFP_KERNEL);
  }
