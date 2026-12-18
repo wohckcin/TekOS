@@ -1,4 +1,4 @@
-# tekos
+# netOS
 
 OpenWrt for the Gemtek/Brightspeed XR1710G, built from [YYH2913's `xr1710g-6.18-integration` branch](https://github.com/YYH2913/openwrt/tree/xr1710g-6.18-integration) (upstream OpenWrt plus the XR1710G kernel, NPU and mt76 work), with [netui](https://github.com/msjonker/netui) as the admin console. This repo is a thin build: pins in `upstream.lock`, a seed config, a few tree patches (`tree-patches/`) and first-boot scripts. What we carry on top of the branch is listed in [docs/kernel-patches.md](docs/kernel-patches.md).
 
@@ -30,7 +30,7 @@ This image uses the http-uboot chainloader layout (`UBI 2.0`). The chainloader i
 
 **From naoki66's chainloader-layout firmware** (the one that names the board `gemtek_xr1710g`, same layout as ours): its board name and compat version differ from ours, so use `sysupgrade -F -n <image>` (settings are not kept, which you want: its config may name packages that are not here) or the recovery page.
 
-**From an earlier tekos build** (compat version 1.0): the layout is the same, only the compat version moved to 2.0 with the YYH2913 base, so a normal sysupgrade refuses the new image. Use `sysupgrade -F -n <image>` (settings are not kept) or the recovery page.
+**From an earlier tekos build (before the netOS rename)** (compat version 1.0): the layout is the same, only the compat version moved to 2.0 with the YYH2913 base, so a normal sysupgrade refuses the new image. Use `sysupgrade -F -n <image>` (settings are not kept) or the recovery page.
 
 **Never flash naoki66's full-NAND `gemtek_xr1710g-ubi` image on this firmware.** It has the same board name and, like ours now, compat version 2.0, so **sysupgrade will not stop you**: check the `sha256sums` before every flash. To move from that full-NAND firmware to ours, go through a chainloader: if http-uboot is already installed, use its recovery page; if not, follow "From stock firmware" above to install a chainloader first.
 
