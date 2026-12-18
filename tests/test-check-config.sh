@@ -34,5 +34,10 @@ assert_contains "$out" "forbidden: CONFIG_PACKAGE_luci-app-mlo" "device extra ms
 { cat "$G"; echo CONFIG_PACKAGE_owut=m; } > "$T/c"
 run "$T/c"; assert_eq 1 "$rc" "forbidden =m exit"
 
+# the local netui feed has no upstream repo: enabled, apk update 404s on it
+{ cat "$G"; echo CONFIG_FEED_netui=y; } > "$T/c"
+run "$T/c"; assert_eq 1 "$rc" "netui feed exit"
+assert_contains "$out" "forbidden: CONFIG_FEED_netui" "netui feed msg"
+
 run "$T/nonexistent"; assert_eq 2 "$rc" "absent file exit"
 echo "PASS test-check-config"
